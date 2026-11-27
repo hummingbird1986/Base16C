@@ -1,0 +1,494 @@
+# Base16C
+
+An **HP-16C-style programmer's calculator** for the HP Prime, running as a full-screen app. It works in RPN, supports word sizes from 1 to 64 bits, and offers unsigned, 1's complement and 2's complement modes. It handles shifts/rotates, bitwise logic, multiply/divide/remainder, IEEE-754 conversion, Gray code and ASCII conversion.
+
+- App name: **Base16C** (app directory `Base16C.hpappdir`)
+- Self-contained: it does not depend on `BaseN.hpprgm`, exports no functions, and keeps its state in its own app variables (`BNw BNb BNm BNs BNp BNz BNg BNc BNo BNstk`)
+
+---
+
+## Contents
+
+1. [Installation](#1-installation)
+2. [The Screen](#2-the-screen)
+3. [Entering Numbers](#3-entering-numbers)
+4. [Stack Operations](#4-stack-operations)
+5. [Base and Word Size](#5-base-and-word-size)
+6. [Arithmetic](#6-arithmetic)
+7. [Flags C and G](#7-flags-c-and-g)
+8. [Menu Overview](#8-menu-overview)
+9. [Shift and Rotate (Shift)](#9-shift-and-rotate-shift)
+10. [Logic and Bit Operations (Logic)](#10-logic-and-bit-operations-logic)
+11. [IEEE-754 Conversion (f.Conv)](#11-ieee-754-conversion-fconv)
+12. [Gray Code](#12-gray-code)
+13. [ASCII](#13-ascii)
+14. [Settings (Conf.)](#14-settings-conf)
+15. [UNDO](#15-undo)
+16. [Key Reference](#16-key-reference)
+17. [Messages](#17-messages)
+18. [Differences from the HP-16C](#18-differences-from-the-hp-16c)
+
+---
+
+## 1. Installation
+
+1. Open the **HP Connectivity Kit** and connect the calculator.
+2. Drag the `Base16C.hpappdir` folder onto the calculator's **Application Library**.
+3. On the calculator, press **Apps** and select **Base16C**.
+
+> The app must be used from **Home view**. It does not work correctly in CAS view.
+
+**Leaving the app:** press **Home** to return to Home view, or **Apps** to return to the Application Library. The stack, word size, base and other state are preserved when you come back.
+
+---
+
+## 2. The Screen
+
+```
+┌──────────────────────────────────────────────┐
+│ Base 8 1/2              |Size: 64|2's C G|Grp| │  ← status bar
+├──────────────────────────────────────────────┤
+│ BCD                          0100 0101 0010  │
+│ HEX                                    1 C4  │  ← panel: X in every base
+│ DEC                                     452  │
+│ OCT •                                   704  │  ← blue + dot = current base
+│ BIN                             1 1100 0100  │
+├──────────────────────────────────────────────┤
+│ 2:                                        0  │  ← stack
+│ 1:                                      704  │
+│ 704_                                         │  ← input line (blue)
+├──────────────────────────────────────────────┤
+│ Conf. │ W.SZE │ Shift │ Logic │ f.Conv │ Gray │  ← menu (touch)
+└──────────────────────────────────────────────┘
+```
+
+### Status bar
+
+The **left side** shows the current base and menu page, e.g. `Base 16 · Shift 2/3`. When Shift or ALPHA is active, it shows `SHIFT`, `ALPHA` or `alpha` (in yellow) instead.
+
+The **right side** shows the word size, mode and flags:
+
+| Indicator | Meaning |
+|---|---|
+| `Size: 64` | Word size (bits) |
+| `UNS` / `1's` / `2's` | Unsigned / 1's complement / 2's complement |
+| <span style="color:red">`C`</span> (red) | Carry flag (HP-16C flag 4) |
+| <span style="color:green">`G`</span> (green) | Out-of-range flag (HP-16C flag 5) |
+| `T` | Tag: show `0x` / `0o` / `0b` prefixes |
+| `P` | Padding: pad with leading zeros to the word size |
+| `Grp` | Grouping: show digits in groups |
+
+Errors and notices appear temporarily on the right side in red text, and clear on the next key press.
+
+### Panel
+
+The panel always shows **the value of X in every base**. While you are typing, it shows the number on the input line and updates with every key press.
+
+- **BCD**: the decimal digits of X, each encoded as 4 bits (e.g. 452 → `0100 0101 0010`)
+- **HEX / DEC / OCT / BIN**: base 16 / 10 / 8 / 2
+- The current base's label is shown in blue, followed by a dot (`OCT •`)
+- Long values (e.g. 64-bit BIN) wrap onto multiple lines automatically
+- **Tap the HEX / DEC / OCT / BIN row (including its wrapped lines) to switch to that base**
+
+### Stack
+
+Level 1 (X) is at the bottom, level 2 (Y) is above it, and so on. The stack depth is unlimited. Long values are shown in a smaller font or wrapped.
+
+---
+
+## 3. Entering Numbers
+
+### Integers (in the current base)
+
+Digits you type are **interpreted in the current base**, just like on the HP-16C: in Hex mode, `10` means 16; in Bin mode, `10` means 2.
+
+- Only digits valid in the current base are accepted; other digit keys show `Not a base-N digit`
+- The letter keys **A–F** enter hexadecimal digits
+- The input line holds at most 80 characters
+- Press **+/-** to add or remove a leading `-` on the input line to enter a negative number
+
+The number on the input line is pushed onto the stack automatically when you press **Enter** or run any operation. So `5 Enter 3 +` does not need an Enter after the 3.
+
+### Reals (IEEE-754 only)
+
+Pressing **`.`** or **EEX** starts real-number entry, in which only 0–9 are accepted. A real can only be consumed by **f▶32 / f▶64**; any other operation shows `Real: press f▶32 or f▶64`.
+
+### Text (ASCII▶ only)
+
+- **ALPHA**: enter uppercase letters
+- **Shift ALPHA**: enter lowercase letters
+- Press again to turn it off
+- Letters are on the keys marked with orange letters; space is on the usual space key
+- At most 8 characters; text can only be consumed by **ASCII▶**
+
+---
+
+## 4. Stack Operations
+
+| Operation | Key | Description |
+|---|---|---|
+| **ENTER** | Enter (with a number on the input line) | Push the entered number onto the stack |
+| **DUP** | Enter (with an empty input line) | Duplicate X |
+| **DROP** | Del (with an empty input line) | Drop X. While typing, Del deletes one character |
+| **SWAP** | `,` key | Swap X and Y. A number on the input line is pushed first |
+| **Clear stack** | Shift + Esc | Clear the whole stack and the input line |
+| **UNDO** | Shift + Del, or menu `UNDO` | Undo the last step; see [section 15](#15-undo) |
+| **Clear input** | Esc | Clear the input line. If it is already empty, Esc returns to the top-level menu |
+
+**Example: squaring**
+```
+1 2 Enter Enter ×      → 144 (decimal)
+```
+
+**Example: keep the original and operate on a copy**
+```
+5 A Enter Enter SL     → 2: 5A   1: B4
+```
+
+---
+
+## 5. Base and Word Size
+
+### Switching base
+
+**Tap the HEX / DEC / OCT / BIN row on the panel** to switch. The current base's label is blue and followed by a dot.
+
+- Switching base only changes how values are displayed and entered; **stack values are unchanged**
+- If there is a number on the input line, it is first pushed using the old base, then the base is switched
+- Tapping the BCD row does nothing
+
+### Word size: W.SZE
+
+Put the word size (1–64) in X and press **W.SZE** on the top-level menu. X is consumed and the word size changes, just like WSIZE on the HP-16C.
+
+```
+(Dec mode) 1 6  W.SZE      → 16-bit word size
+(Hex mode) 1 0  W.SZE      → 16-bit word size (hex 10 = 16)
+(Hex mode) 4 0  W.SZE      → 64-bit word size
+```
+
+When the word size is reduced, the high bits of every stack value beyond the new size are **truncated** (as on the HP-16C). Use UNDO to recover from a mistake.
+
+### Sign mode
+
+Selected in **Conf.**:
+
+| Mode | 8-bit range | Value of `FF` |
+|---|---|---|
+| Unsigned | 0 … 255 | 255 |
+| 1's complement | −127 … 127 | −0 |
+| 2's complement | −128 … 127 | −1 |
+
+Changing the mode does not change the bit pattern, only how it is interpreted.
+
+---
+
+## 6. Arithmetic
+
+| Operation | Key | Result |
+|---|---|---|
+| Y + X | **+** | Sum |
+| Y − X | **−** | Difference |
+| Y × X | **×** | Low word of the product |
+| Y ÷ X | **÷** | Quotient, truncated toward 0 |
+| Y RMD X | **Shift ÷**, or `RMD` on top-level menu page 2 | Remainder, with the sign of Y |
+| −X | **+/-** (with an empty input line) | Negate (according to the current mode) |
+
+- Operations take Y and X, leave the result in X, and drop the stack by one level
+- Division by 0 shows `Divide by 0` and leaves the stack unchanged
+- In 1's complement mode, addition and subtraction use end-around carry
+
+**Examples (2's, 8-bit, Dec)**
+```
+1 0 0 Enter 3 0 +      → 130 exceeds 127 → result -126, G set
+7 Enter 2 ÷            → 3, C set (nonzero remainder)
+7 Enter 2 RMD          → 1
+```
+
+---
+
+## 7. Flags C and G
+
+The rules match the HP-16C.
+
+| Operation | C (red) | G (green) |
+|---|---|---|
+| + | Unsigned carry | UNS: same as C; 1's/2's: signed overflow |
+| − | Borrow | UNS: same as C; 1's/2's: signed overflow |
+| × | Unchanged | Product out of range |
+| ÷ | Remainder ≠ 0 | 2's mode: most negative number ÷ −1 |
+| +/- | Unchanged | 2's mode: negating the most negative number |
+| Shift / rotate | The bit shifted out | Unchanged |
+| RMD, logic, MASK, #B, SB, CB | Unchanged | Unchanged |
+
+**C vs. G**
+
+- **C**: the result does not fit when the values are treated as **unsigned** (a carry out of the top bit, or a borrow in subtraction)
+- **G**: the result is out of range when the values are treated as **signed** (e.g. adding two positives yields a negative)
+
+8-bit examples:
+
+| Operation | Result | C | G |
+|---|---|---|---|
+| `7F + 01` | `80` | 0 | 1 |
+| `FF + 01` | `00` | 1 | 0 |
+| `80 + 80` | `00` | 1 | 1 |
+
+Both flags can be set or cleared manually with the checkboxes in **Conf.** (Carry / Overflow).
+
+---
+
+## 8. Menu Overview
+
+The menu at the bottom of the screen is **touch only**. **← / →** page within a menu group, **↑ / ↓** move to the previous or next group, and **Esc** or **Menu** returns to the top-level menu. The last slot on each page, **Back**, also returns to the top-level menu.
+
+| Top-level menu | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| Page 1 | Conf. | W.SZE | Shift ▸ | Logic ▸ | f.Conv ▸ | Gray ▸ |
+| Page 2 | ASCII ▸ | RMD | UNDO | | | |
+
+---
+
+## 9. Shift and Rotate (Shift)
+
+| Shift | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Page 1: one bit | SL | SR | RL | RR | ASR |
+| Page 2: n bits | SLn | SRn | RLn | RRn | |
+| Page 3: through carry | RLC | RRC | RLCn | RRCn | LJ |
+
+Keys in the same position on pages 1 and 2 perform the same operation: SL and SLn are both on key 1, and so on.
+
+| Operation | Effect | C |
+|---|---|---|
+| **SL** | Shift left one bit, fill with 0 on the right | The top bit shifted out |
+| **SR** | Logical shift right one bit, fill with 0 on the left | The low bit shifted out |
+| **ASR** | Arithmetic shift right, preserving the sign bit | The low bit shifted out |
+| **RL** | Rotate left; the top bit moves to the bottom | The bit rotated out |
+| **RR** | Rotate right; the bottom bit moves to the top | The bit rotated out |
+| **RLC** | Rotate left through C (C → low bit, top bit → C) | The new C |
+| **RRC** | Rotate right through C (C → top bit, low bit → C) | The new C |
+| **SLn / SRn / RLn / RRn / RLCn / RRCn** | Value in Y, count n in X (0–64) | The last bit shifted out |
+| **LJ** | Left-justify: shift X left until its top bit is 1. X is replaced with the shifted value, then the shift count is pushed | Unchanged |
+
+**Examples (8-bit, Bin)**
+```
+1001 0110  RL          → 0010 1101, C = 1
+1001 0110 Enter 11 RLn → rotate left 3 bits (the 11 entered is binary, i.e. 3)
+0001 0110  LJ          → 2: 1011 0000   1: 11 (shifted 3 bits)
+```
+
+---
+
+## 10. Logic and Bit Operations (Logic)
+
+| Logic | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Page 1 | AND | OR | XOR | NOT | NAND |
+| Page 2 | NOR | XNOR | B? | #B | |
+| Page 3 | MASKL | MASKR | SB | CB | |
+
+| Operation | Input | Result |
+|---|---|---|
+| **AND / OR / XOR / NAND / NOR / XNOR** | Y, X | Y op X |
+| **NOT** | X | Invert every bit of X (within the word size) |
+| **B?** | Y = value, X = bit number n | Push the value of bit n (0 or 1); Y is kept |
+| **#B** | X | Number of 1 bits in X |
+| **MASKL** | X = n | n ones on the left (8-bit, n = 3 → `1110 0000`) |
+| **MASKR** | X = n | n ones on the right (8-bit, n = 3 → `0000 0111`) |
+| **SB** | Y = value, X = bit number n | Set bit n of Y to 1 |
+| **CB** | Y = value, X = bit number n | Clear bit n of Y to 0 |
+
+### Bits are numbered from 0, right to left
+
+```
+Bit:    7 6 5 4   3 2 1 0
+Value:  1 0 1 0   0 0 0 0
+```
+
+Bit n has the value 2ⁿ. The least significant bit (LSB) is bit 0; the top bit of a 64-bit word is bit 63.
+
+### Bit numbers are also entered in the current base
+
+| Bit | Bin | Oct | Dec | Hex |
+|---|---|---|---|---|
+| 2 | `10` | `2` | `2` | `2` |
+| 5 | `101` | `5` | `5` | `5` |
+| 10 | `1010` | `12` | `10` | `A` |
+| 31 | `11111` | `37` | `31` | `1F` |
+
+To avoid converting in your head, tap **DEC** temporarily to enter the bit number in decimal, then tap back to the original base. Stack values are not affected.
+
+**Example (Bin)**
+```
+1010 0000 Enter 10 SB     → 1010 0100 (bit 2 set)
+101 CB                    → 1000 0100 (bit 5 cleared)
+```
+
+**Example: extract bits 4–7 (Hex, 8-bit)**
+```
+B 6 Enter 4 MASKL AND     → B0 (4 ones on the left = F0)
+```
+
+---
+
+## 11. IEEE-754 Conversion (f.Conv)
+
+Entering f.Conv switches to **Hex** automatically; leaving it restores the previous base.
+
+| f.Conv | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| | f▶32 | f▶64 | | 32▶f | 64▶f |
+
+| Operation | Effect |
+|---|---|
+| **f▶32** | Encode a real as 32-bit single precision (word size is raised to 32 if smaller) |
+| **f▶64** | Encode a real as 64-bit double precision (word size is raised to 64) |
+| **32▶f** | Decode X as single precision and display it as a real (bit pattern unchanged) |
+| **64▶f** | Decode X as double precision and display it as a real (bit pattern unchanged) |
+
+Input source for f▶32 / f▶64:
+- A real on the input line (containing `.` or EEX): encode that real and push the result
+- An integer on the input line: encode its numeric value
+- Empty input line: encode the numeric value of X and replace X with the result
+
+After decoding, X is displayed as a real. This is only a display tag; any later operation that changes X removes it and X goes back to a normal value.
+
+**Examples**
+```
+1 . 5  f▶32      → 3FC00000
+0 . 1 +/- f▶64   → BFB999999999999A (+/- adds a leading minus on the input line)
+4 0 4 9 0 F D B  32▶f   → ≈ 3.14159274
+```
+
+---
+
+## 12. Gray Code
+
+| Operation | Effect |
+|---|---|
+| **▶Gray** | Binary to Gray code: `X XOR (X >> 1)` |
+| **Gray▶** | Gray code back to binary |
+
+```
+(Bin) 1011 ▶Gray     → 1110
+      1110 Gray▶     → 1011
+```
+
+---
+
+## 13. ASCII
+
+| Operation | Effect |
+|---|---|
+| **▶ASCII** | Display each byte of X as a character (e.g. `"HI"`). Non-printable bytes are shown as `·` |
+| **ASCII▶** | Convert text entered with ALPHA (up to 8 characters) to a number, 8 bits per character. The word size is enlarged if needed. With an empty input line, it restores X from its ASCII display to a normal number |
+
+```
+ALPHA H I  ASCII▶      → 4849 (Hex)
+4 1 4 2 4 3 ▶ASCII     → "ABC"
+```
+
+---
+
+## 14. Settings (Conf.)
+
+Tap **Conf.** to open the "Base16C Setup" dialog:
+
+| Option | Effect |
+|---|---|
+| **Tag** | Show base prefixes: `0x`, `0o`, `0b` |
+| **Padding** | Pad with leading zeros to the word size |
+| **Grouping** | Group digits: Hex by 2, Bin by 4, Oct/Dec by 3 |
+| **Carry** | Set or clear C manually |
+| **Unsigned / 1's compl / 2's compl** | Sign mode |
+| **Overflow** | Set or clear G manually |
+| **Negative** | How negative numbers are shown:<br>• **Base 10 only**: minus sign in DEC only; other bases show the bit pattern (default)<br>• **All bases**: minus sign in every base<br>• **Bit pattern**: bit pattern everywhere, no minus sign |
+
+---
+
+## 15. UNDO
+
+Press **Shift + Del**, or tap **UNDO** on top-level menu page 2.
+
+- Reverts the last change: stack, C, G, word size, sign mode and base are all restored to their previous state
+- One level only; **pressing it again redoes** (HP-48 style)
+- Actions that change nothing do not count as a step, e.g. paging menus, typing digits, or an operation that errors
+- The input line is not affected
+
+Useful for recovering from a wrong logic operation, high bits truncated by W.SZE, a shift in the wrong direction, and so on.
+
+---
+
+## 16. Key Reference
+
+| Key | Action |
+|---|---|
+| 0–9, A–F | Enter digits (current base) |
+| `.` / EEX | Enter a real (for f▶32 / f▶64) |
+| ALPHA / Shift ALPHA | Enter uppercase / lowercase text (for ASCII▶) |
+| Enter | Push / DUP |
+| Del | Backspace / DROP |
+| Shift Del | UNDO |
+| Shift Esc | Clear stack |
+| `,` | SWAP (exchange X and Y) |
+| + − × ÷ | Arithmetic |
+| Shift ÷ | RMD |
+| +/- | Negate; toggle minus sign while typing |
+| ← / → | Page within a menu group |
+| ↑ / ↓ | Switch menu group |
+| Esc | Clear input / return to top-level menu |
+| Menu | Return to top-level menu |
+| Help | Show key help |
+| Home / Apps | Leave the app |
+| Tap a panel row | Switch base |
+
+---
+
+## 17. Messages
+
+| Message | Cause |
+|---|---|
+| `Too few arguments` | Not enough values on the stack (binary operations need 2) |
+| `Divide by 0` | The divisor is 0; stack unchanged |
+| `Not a base-N digit` | The digit is not valid in the current base |
+| `Not a decimal digit` | Only 0–9 are allowed in real or text entry |
+| `n in X must be 0-64` | Shift count out of range |
+| `n in X must be 0-<word size>` | n for MASKL / MASKR exceeds the word size |
+| `Bit number must be 0-<word size − 1>` | Bit number for B? / SB / CB out of range |
+| `Word size in X must be 1-64` | Invalid value for W.SZE |
+| `Real: press f▶32 or f▶64` | A real was entered, but a non-IEEE key was pressed |
+| `Text: press ASCII▶` | Text was entered, but a key other than ASCII▶ was pressed |
+| `Type text with ALPHA first` | ASCII▶ was pressed with no text entered |
+| `8 characters at most` | Text is longer than 8 characters |
+| `Nothing to undo` | There is no step to undo yet |
+| `Error on key N` | Internal error; the app does not exit and can still be used |
+
+---
+
+## 18. Differences from the HP-16C
+
+**Additions**
+- Unlimited stack depth (the 16C has 4 levels); no R↓ / R↑
+- The screen shows X in five bases at once, and one tap switches the base
+- NAND / NOR / XNOR, SLn / SRn
+- IEEE-754, Gray code, ASCII, BCD display
+- UNDO
+
+**Not included**
+- Floating-point mode (FLOAT)
+- STO / RCL registers, the I register, indirect addressing
+- Keystroke programming (LBL, GTO, GSB, DSZ / ISZ, conditional tests)
+- General flags SF / CF / F? (flags 0–2)
+- ABS, √x, DBL× / DBL÷ / DBLR
+- LSTx (use UNDO instead)
+
+---
+
+## Source
+
+`Base16C.hpappdir/Base16C.hpappprgm` is the binary form the HP Prime uses. The readable HP PPL source is [`src/Base16C.txt`](src/Base16C.txt), kept identical to the program inside the app.
+
+## License
+
+Base16C is released under the [GNU General Public License v3.0](LICENSE). You may use, modify and redistribute it; modified versions you distribute must also be released under GPL v3 with their source code.
