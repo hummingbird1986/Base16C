@@ -1,9 +1,11 @@
 # Base16C
 
+<p align="center">
+  <img src="docs/screenshot.png" alt="Base16C running on the HP Prime" width="400">
+</p>
+
 An **HP-16C-style programmer's calculator** for the HP Prime, running as a full-screen app. It works in RPN, supports word sizes from 1 to 64 bits, and offers unsigned, 1's complement and 2's complement modes. It handles shifts/rotates, bitwise logic, multiply/divide/remainder, IEEE-754 conversion, Gray code and ASCII conversion.
 
-- App name: **Base16C** (app directory `Base16C.hpappdir`)
-- Self-contained: it does not depend on `BaseN.hpprgm`, exports no functions, and keeps its state in its own app variables (`BNw BNb BNm BNs BNp BNz BNg BNc BNo BNstk`)
 
 ---
 
@@ -487,7 +489,7 @@ Useful for recovering from a wrong logic operation, high bits truncated by W.SZE
 
 ## Source
 
-`Base16C.hpappdir/Base16C.hpappprgm` is the binary form the HP Prime uses. The readable HP PPL source is [`src/Base16C.txt`](src/Base16C.txt), kept identical to the program inside the app.
+The HP PPL source code is in [`src/Base16C.txt`](src/Base16C.txt).
 
 ## License
 
