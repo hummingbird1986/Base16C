@@ -20,10 +20,10 @@ An **HP-16C-style programmer's calculator** for the HP Prime, running as a full-
 7. [Flags C and G](#7-flags-c-and-g)
 8. [Menu Overview](#8-menu-overview)
 9. [Shift and Rotate (Shift)](#9-shift-and-rotate-shift)
-10. [Logic and Bit Operations (Logic)](#10-logic-and-bit-operations-logic)
-11. [IEEE-754 Conversion (f.Conv)](#11-ieee-754-conversion-fconv)
-12. [Gray Code](#12-gray-code)
-13. [ASCII](#13-ascii)
+10. [Logic (Logic)](#10-logic-logic)
+11. [Bit Operations (Bits)](#11-bit-operations-bits)
+12. [IEEE-754 Conversion (IEEE)](#12-ieee-754-conversion-ieee)
+13. [Gray Code and ASCII (Code)](#13-gray-code-and-ascii-code)
 14. [Settings (Conf.)](#14-settings-conf)
 15. [UNDO](#15-undo)
 16. [Key Reference](#16-key-reference)
@@ -60,7 +60,7 @@ An **HP-16C-style programmer's calculator** for the HP Prime, running as a full-
 │ 1:                                      704  │
 │ 704_                                         │  ← input line (blue)
 ├──────────────────────────────────────────────┤
-│ Conf. │ W.SZE │ Shift │ Logic │ f.Conv │ Gray │  ← menu (touch)
+│ Conf. │ W.SZE │Shift▶│Logic▶│Bits▶│ IEEE▶    │  ← menu (touch)
 └──────────────────────────────────────────────┘
 ```
 
@@ -90,7 +90,7 @@ The panel always shows **the value of X in every base**. While you are typing, i
 - **HEX / DEC / OCT / BIN**: base 16 / 10 / 8 / 2
 - The current base's label is shown in blue, followed by a dot (`OCT •`)
 - Long values (e.g. 64-bit BIN) wrap onto multiple lines automatically
-- **Tap the HEX / DEC / OCT / BIN row (including its wrapped lines) to switch to that base**
+- **Tap the HEX / DEC / OCT / BIN row (including its wrapped lines) to switch to that base**, or press **Shift 2 / 8 / 0 / 6**
 
 ### Stack
 
@@ -113,15 +113,15 @@ The number on the input line is pushed onto the stack automatically when you pre
 
 ### Reals (IEEE-754 only)
 
-Pressing **`.`** or **EEX** starts real-number entry, in which only 0–9 are accepted. A real can only be consumed by **f▶32 / f▶64**; any other operation shows `Real: press f▶32 or f▶64`.
+Pressing **`.`** or **EEX** starts real-number entry, in which only 0–9 are accepted. A real can only be consumed by **f→32 / f→64**; any other operation shows `Real: press f→32 or f→64`.
 
-### Text (ASCII▶ only)
+### Text (ASCII→ only)
 
 - **ALPHA**: enter uppercase letters
 - **Shift ALPHA**: enter lowercase letters
 - Press again to turn it off
 - Letters are on the keys marked with orange letters; space is on the usual space key
-- At most 8 characters; text can only be consumed by **ASCII▶**
+- At most 8 characters; text can only be consumed by **ASCII→**
 
 ---
 
@@ -153,7 +153,16 @@ Pressing **`.`** or **EEX** starts real-number entry, in which only 0–9 are ac
 
 ### Switching base
 
-**Tap the HEX / DEC / OCT / BIN row on the panel** to switch. The current base's label is blue and followed by a dot.
+Press **Shift** followed by a digit key, or **tap the HEX / DEC / OCT / BIN row on the panel**. The current base's label is blue and followed by a dot.
+
+| Base | Keys | Or tap |
+|---|---|---|
+| Bin (2) | **Shift 2** | BIN row |
+| Oct (8) | **Shift 8** | OCT row |
+| Dec (10) | **Shift 0** | DEC row |
+| Hex (16) | **Shift 6** | HEX row |
+
+There are no base keys on the menu.
 
 - Switching base only changes how values are displayed and entered; **stack values are unchanged**
 - If there is a number on the input line, it is first pushed using the old base, then the base is switched
@@ -161,7 +170,7 @@ Pressing **`.`** or **EEX** starts real-number entry, in which only 0–9 are ac
 
 ### Word size: W.SZE
 
-Put the word size (1–64) in X and press **W.SZE** on the top-level menu. X is consumed and the word size changes, just like WSIZE on the HP-16C.
+Put the word size (1–64) in X and press **W.SZE** on the top-level menu, or **Shift** + the key to the left of **+** (the space key). X is consumed and the word size changes, just like WSIZE on the HP-16C.
 
 ```
 (Dec mode) 1 6  W.SZE      → 16-bit word size
@@ -193,7 +202,7 @@ Changing the mode does not change the bit pattern, only how it is interpreted.
 | Y − X | **−** | Difference |
 | Y × X | **×** | Low word of the product |
 | Y ÷ X | **÷** | Quotient, truncated toward 0 |
-| Y RMD X | **Shift ÷**, or `RMD` on top-level menu page 2 | Remainder, with the sign of Y |
+| Y RMD X | **Shift ÷** | Remainder, with the sign of Y |
 | −X | **+/-** (with an empty input line) | Negate (according to the current mode) |
 
 - Operations take Y and X, leave the result in X, and drop the stack by one level
@@ -244,10 +253,14 @@ Both flags can be set or cleared manually with the checkboxes in **Conf.** (Carr
 
 The menu at the bottom of the screen is **touch only**. **← / →** page within a menu group, **↑ / ↓** move to the previous or next group, and **Esc** or **Menu** returns to the top-level menu. The last slot on each page, **Back**, also returns to the top-level menu.
 
+A label ending in **▶** opens a submenu. Conversions use **→** instead (`f→32`, `→Gray`, `ASCII→`), so the two never look alike.
+
 | Top-level menu | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
-| Page 1 | Conf. | W.SZE | Shift ▸ | Logic ▸ | f.Conv ▸ | Gray ▸ |
-| Page 2 | ASCII ▸ | RMD | UNDO | | | |
+| Page 1 | Conf. | W.SZE | Shift▶ | Logic▶ | Bits▶ | IEEE▶ |
+| Page 2 | Code▶ | UNDO | | | | |
+
+Base switching and RMD are on keys only (Shift 2 / 8 / 0 / 6, Shift ÷).
 
 ---
 
@@ -256,10 +269,10 @@ The menu at the bottom of the screen is **touch only**. **← / →** page withi
 | Shift | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
 | Page 1: one bit | SL | SR | RL | RR | ASR |
-| Page 2: n bits | SLn | SRn | RLn | RRn | |
+| Page 2: n bits | SLn | SRn | RLn | RRn | ASRn |
 | Page 3: through carry | RLC | RRC | RLCn | RRCn | LJ |
 
-Keys in the same position on pages 1 and 2 perform the same operation: SL and SLn are both on key 1, and so on.
+Keys in the same position on pages 1 and 2 perform the same operation: SL and SLn are both on key 1, ASR and ASRn both on key 5, and so on.
 
 | Operation | Effect | C |
 |---|---|---|
@@ -270,7 +283,7 @@ Keys in the same position on pages 1 and 2 perform the same operation: SL and SL
 | **RR** | Rotate right; the bottom bit moves to the top | The bit rotated out |
 | **RLC** | Rotate left through C (C → low bit, top bit → C) | The new C |
 | **RRC** | Rotate right through C (C → top bit, low bit → C) | The new C |
-| **SLn / SRn / RLn / RRn / RLCn / RRCn** | Value in Y, count n in X (0–64) | The last bit shifted out |
+| **SLn / SRn / RLn / RRn / ASRn / RLCn / RRCn** | Value in Y, count n in X (0–64) | The last bit shifted out |
 | **LJ** | Left-justify: shift X left until its top bit is 1. X is replaced with the shifted value, then the shift count is pushed | Unchanged |
 
 **Examples (8-bit, Bin)**
@@ -282,18 +295,29 @@ Keys in the same position on pages 1 and 2 perform the same operation: SL and SL
 
 ---
 
-## 10. Logic and Bit Operations (Logic)
+## 10. Logic (Logic)
 
 | Logic | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
-| Page 1 | AND | OR | XOR | NOT | NAND |
-| Page 2 | NOR | XNOR | B? | #B | |
-| Page 3 | MASKL | MASKR | SB | CB | |
+| Page 1 | AND | OR | XOR | NOT | |
+| Page 2 | NAND | NOR | XNOR | | |
 
 | Operation | Input | Result |
 |---|---|---|
 | **AND / OR / XOR / NAND / NOR / XNOR** | Y, X | Y op X |
 | **NOT** | X | Invert every bit of X (within the word size) |
+
+---
+
+## 11. Bit Operations (Bits)
+
+| Bits | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Page 1 | SB | CB | B? | #B | |
+| Page 2 | MASKL | MASKR | | | |
+
+| Operation | Input | Result |
+|---|---|---|
 | **B?** | Y = value, X = bit number n | Push the value of bit n (0 or 1); Y is kept |
 | **#B** | X | Number of 1 bits in X |
 | **MASKL** | X = n | n ones on the left (8-bit, n = 3 → `1110 0000`) |
@@ -319,7 +343,7 @@ Bit n has the value 2ⁿ. The least significant bit (LSB) is bit 0; the top bit 
 | 10 | `1010` | `12` | `10` | `A` |
 | 31 | `11111` | `37` | `31` | `1F` |
 
-To avoid converting in your head, tap **DEC** temporarily to enter the bit number in decimal, then tap back to the original base. Stack values are not affected.
+To avoid converting in your head, switch to Dec temporarily (**Shift 0** or tap **DEC**) to enter the bit number in decimal, then switch back. Stack values are not affected.
 
 **Example (Bin)**
 ```
@@ -334,22 +358,22 @@ B 6 Enter 4 MASKL AND     → B0 (4 ones on the left = F0)
 
 ---
 
-## 11. IEEE-754 Conversion (f.Conv)
+## 12. IEEE-754 Conversion (IEEE)
 
-Entering f.Conv switches to **Hex** automatically; leaving it restores the previous base.
+Entering IEEE switches to **Hex** automatically; leaving it restores the previous base.
 
-| f.Conv | 1 | 2 | 3 | 4 | 5 |
+| IEEE | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
-| | f▶32 | f▶64 | | 32▶f | 64▶f |
+| | f→32 | f→64 | | 32→f | 64→f |
 
 | Operation | Effect |
 |---|---|
-| **f▶32** | Encode a real as 32-bit single precision (word size is raised to 32 if smaller) |
-| **f▶64** | Encode a real as 64-bit double precision (word size is raised to 64) |
-| **32▶f** | Decode X as single precision and display it as a real (bit pattern unchanged) |
-| **64▶f** | Decode X as double precision and display it as a real (bit pattern unchanged) |
+| **f→32** | Encode a real as 32-bit single precision (word size is raised to 32 if smaller) |
+| **f→64** | Encode a real as 64-bit double precision (word size is raised to 64) |
+| **32→f** | Decode X as single precision and display it as a real (bit pattern unchanged) |
+| **64→f** | Decode X as double precision and display it as a real (bit pattern unchanged) |
 
-Input source for f▶32 / f▶64:
+Input source for f→32 / f→64:
 - A real on the input line (containing `.` or EEX): encode that real and push the result
 - An integer on the input line: encode its numeric value
 - Empty input line: encode the numeric value of X and replace X with the result
@@ -358,37 +382,41 @@ After decoding, X is displayed as a real. This is only a display tag; any later 
 
 **Examples**
 ```
-1 . 5  f▶32      → 3FC00000
-0 . 1 +/- f▶64   → BFB999999999999A (+/- adds a leading minus on the input line)
-4 0 4 9 0 F D B  32▶f   → ≈ 3.14159274
+1 . 5  f→32      → 3FC00000
+0 . 1 +/- f→64   → BFB999999999999A (+/- adds a leading minus on the input line)
+4 0 4 9 0 F D B  32→f   → ≈ 3.14159274
 ```
 
 ---
 
-## 12. Gray Code
+## 13. Gray Code and ASCII (Code)
+
+| Code | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| | →Gray | Gray→ | →ASCII | ASCII→ | |
+
+### Gray code
 
 | Operation | Effect |
 |---|---|
-| **▶Gray** | Binary to Gray code: `X XOR (X >> 1)` |
-| **Gray▶** | Gray code back to binary |
+| **→Gray** | Binary to Gray code: `X XOR (X >> 1)` |
+| **Gray→** | Gray code back to binary |
 
 ```
-(Bin) 1011 ▶Gray     → 1110
-      1110 Gray▶     → 1011
+(Bin) 1011 →Gray     → 1110
+      1110 Gray→     → 1011
 ```
 
----
-
-## 13. ASCII
+### ASCII
 
 | Operation | Effect |
 |---|---|
-| **▶ASCII** | Display each byte of X as a character (e.g. `"HI"`). Non-printable bytes are shown as `·` |
-| **ASCII▶** | Convert text entered with ALPHA (up to 8 characters) to a number, 8 bits per character. The word size is enlarged if needed. With an empty input line, it restores X from its ASCII display to a normal number |
+| **→ASCII** | Display each byte of X as a character (e.g. `"HI"`). Non-printable bytes are shown as `·` |
+| **ASCII→** | Convert text entered with ALPHA (up to 8 characters) to a number, 8 bits per character. The word size is enlarged if needed. With an empty input line, it restores X from its ASCII display to a normal number |
 
 ```
-ALPHA H I  ASCII▶      → 4849 (Hex)
-4 1 4 2 4 3 ▶ASCII     → "ABC"
+ALPHA H I  ASCII→      → 4849 (Hex)
+4 1 4 2 4 3 →ASCII     → "ABC"
 ```
 
 ---
@@ -427,8 +455,8 @@ Useful for recovering from a wrong logic operation, high bits truncated by W.SZE
 | Key | Action |
 |---|---|
 | 0–9, A–F | Enter digits (current base) |
-| `.` / EEX | Enter a real (for f▶32 / f▶64) |
-| ALPHA / Shift ALPHA | Enter uppercase / lowercase text (for ASCII▶) |
+| `.` / EEX | Enter a real (for f→32 / f→64) |
+| ALPHA / Shift ALPHA | Enter uppercase / lowercase text (for ASCII→) |
 | Enter | Push / DUP |
 | Del | Backspace / DROP |
 | Shift Del | UNDO |
@@ -436,6 +464,8 @@ Useful for recovering from a wrong logic operation, high bits truncated by W.SZE
 | `,` | SWAP (exchange X and Y) |
 | + − × ÷ | Arithmetic |
 | Shift ÷ | RMD |
+| Shift 2 / 8 / 0 / 6 | Switch to Bin / Oct / Dec / Hex |
+| Shift + key left of + | W.SZE (word size from X) |
 | +/- | Negate; toggle minus sign while typing |
 | ← / → | Page within a menu group |
 | ↑ / ↓ | Switch menu group |
@@ -459,9 +489,9 @@ Useful for recovering from a wrong logic operation, high bits truncated by W.SZE
 | `n in X must be 0-<word size>` | n for MASKL / MASKR exceeds the word size |
 | `Bit number must be 0-<word size − 1>` | Bit number for B? / SB / CB out of range |
 | `Word size in X must be 1-64` | Invalid value for W.SZE |
-| `Real: press f▶32 or f▶64` | A real was entered, but a non-IEEE key was pressed |
-| `Text: press ASCII▶` | Text was entered, but a key other than ASCII▶ was pressed |
-| `Type text with ALPHA first` | ASCII▶ was pressed with no text entered |
+| `Real: press f→32 or f→64` | A real was entered, but a non-IEEE key was pressed |
+| `Text: press ASCII→` | Text was entered, but a key other than ASCII→ was pressed |
+| `Type text with ALPHA first` | ASCII→ was pressed with no text entered |
 | `8 characters at most` | Text is longer than 8 characters |
 | `Nothing to undo` | There is no step to undo yet |
 | `Error on key N` | Internal error; the app does not exit and can still be used |
@@ -494,3 +524,4 @@ The HP PPL source code is in [`src/Base16C.txt`](src/Base16C.txt).
 ## License
 
 Base16C is released under the [GNU General Public License v3.0](LICENSE). You may use, modify and redistribute it; modified versions you distribute must also be released under GPL v3 with their source code.
+
