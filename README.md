@@ -56,8 +56,8 @@ An **HP-16C-style programmer's calculator** for the HP Prime, running as a full-
 │ OCT •                                   704  │  ← blue + dot = current base
 │ BIN                             1 1100 0100  │
 ├──────────────────────────────────────────────┤
-│ 2:                                        0  │  ← stack
-│ 1:                                      704  │
+│ Y:                                        0  │  ← stack
+│ X:                                      704  │
 │ 704_                                         │  ← input line (blue)
 ├──────────────────────────────────────────────┤
 │ Conf. │ W.SZE │Shift▶│Logic▶│Bits▶│ Conv▶    │  ← menu (touch)
@@ -94,7 +94,7 @@ The panel always shows **the value of X in every base**. While you are typing, i
 
 ### Stack
 
-Level 1 (X) is at the bottom, level 2 (Y) is above it, and so on. The stack depth is unlimited. Long values are shown in a smaller font or wrapped.
+The levels are labelled **X:** (bottom), **Y:**, **Z:**, **T:**, then 5:, 6: and so on. X–T keep their labels when empty, as far as there is room. The stack depth is unlimited. Long values are shown in a smaller font or wrapped.
 
 ---
 
@@ -144,7 +144,7 @@ Pressing **`.`** or **EEX** starts real-number entry, in which only 0–9 are ac
 
 **Example: keep the original and operate on a copy**
 ```
-5 A Enter Enter SL     → 2: 5A   1: B4
+5 A Enter Enter SL     → Y: 5A   X: B4
 ```
 
 ---
@@ -245,11 +245,11 @@ The rules match the HP-16C.
 | `FF + 01` | `00` | 1 | 0 |
 | `80 + 80` | `00` | 1 | 1 |
 
-While a flag is set, it is also shown **in front of X** (stack level 1), in the same colours: <span style="color:red">`C`</span> before <span style="color:green">`G`</span>, one space apart and one space before the number (prefixes such as `0x` included):
+While a flag is set, it is also shown **in front of X** (stack level 1), in the same colours: <span style="color:red">`C`</span> directly followed by <span style="color:green">`G`</span>, one space before the number (prefixes such as `0x` included):
 
 ```
-1:                         C G 0x FF
-1:                              C FF
+X:                          CG 0x FF
+X:                              C FF
 ```
 
 The prefix follows the flags, not the value: it disappears as soon as the flag is cleared, and after SWAP it stays on level 1 with whatever value is there. The C / G annunciators in the status bar are unchanged.
@@ -260,7 +260,7 @@ Both flags can be set or cleared manually with the checkboxes in **Conf.** (Carr
 
 ## 8. Menu Overview
 
-The menu at the bottom of the screen is **touch only**. **← / →** page within a menu group, **↑ / ↓** move to the previous or next group, and **Esc** or **Menu** returns to the top-level menu. The last slot on each page, **Back**, also returns to the top-level menu.
+The menu at the bottom of the screen is **touch only**. **← / →** page within a menu group, **↑ / ↓** move to the previous or next group, and **Esc** or **Menu** returns to the top-level menu. There are no Back keys: use **Menu** (or **Esc** with an empty input line).
 
 A label ending in **▶** opens a submenu. Conversions use **→** instead (`f→32`, `X→G`, `α→X`), so the two never look alike.
 
@@ -303,7 +303,7 @@ Keys in the same position on pages 1 and 2 perform the same operation: SL and SL
 ```
 1001 0110  RL          → 0010 1101, C = 1
 1001 0110 Enter 11 RLn → rotate left 3 bits (the 11 entered is binary, i.e. 3)
-0001 0110  LJ          → 2: 1011 0000   1: 11 (shifted 3 bits)
+0001 0110  LJ          → Y: 1011 0000   X: 11 (shifted 3 bits)
 ```
 
 ---
@@ -324,10 +324,9 @@ Keys in the same position on pages 1 and 2 perform the same operation: SL and SL
 
 ## 11. Bit Operations (Bits)
 
-| Bits | 1 | 2 | 3 | 4 | 5 |
-|---|---|---|---|---|---|
-| Page 1 | SB | CB | B? | #B | |
-| Page 2 | MASKL | MASKR | | | |
+| Bits | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| Page 1 | SB | CB | B? | #B | MASKL | MASKR |
 
 | Operation | Input | Result |
 |---|---|---|
