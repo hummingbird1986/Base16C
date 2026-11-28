@@ -22,8 +22,8 @@ An **HP-16C-style programmer's calculator** for the HP Prime, running as a full-
 9. [Shift and Rotate (Shift)](#9-shift-and-rotate-shift)
 10. [Logic (Logic)](#10-logic-logic)
 11. [Bit Operations (Bits)](#11-bit-operations-bits)
-12. [IEEE-754 Conversion (IEEE)](#12-ieee-754-conversion-ieee)
-13. [Gray Code and ASCII (Code)](#13-gray-code-and-ascii-code)
+12. [IEEE-754 Conversion (Conv page 1)](#12-ieee-754-conversion-conv-page-1)
+13. [Gray Code and ASCII (Conv page 2)](#13-gray-code-and-ascii-conv-page-2)
 14. [Settings (Conf.)](#14-settings-conf)
 15. [UNDO](#15-undo)
 16. [Key Reference](#16-key-reference)
@@ -60,7 +60,7 @@ An **HP-16C-style programmer's calculator** for the HP Prime, running as a full-
 │ 1:                                      704  │
 │ 704_                                         │  ← input line (blue)
 ├──────────────────────────────────────────────┤
-│ Conf. │ W.SZE │Shift▶│Logic▶│Bits▶│ IEEE▶    │  ← menu (touch)
+│ Conf. │ W.SZE │Shift▶│Logic▶│Bits▶│ Conv▶    │  ← menu (touch)
 └──────────────────────────────────────────────┘
 ```
 
@@ -257,8 +257,10 @@ A label ending in **▶** opens a submenu. Conversions use **→** instead (`f�
 
 | Top-level menu | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
-| Page 1 | Conf. | W.SZE | Shift▶ | Logic▶ | Bits▶ | IEEE▶ |
-| Page 2 | Code▶ | UNDO | | | | |
+| Page 1 | Conf. | W.SZE | Shift▶ | Logic▶ | Bits▶ | Conv▶ |
+| Page 2 | UNDO | | | | | |
+
+**Conv▶** holds all conversions: IEEE-754 on page 1, Gray code and ASCII on page 2.
 
 Base switching and RMD are on keys only (Shift 2 / 8 / 0 / 6, Shift ÷).
 
@@ -360,13 +362,13 @@ B 6 Enter 4 MASKL AND     → B0 (4 ones on the left = F0)
 
 ---
 
-## 12. IEEE-754 Conversion (IEEE)
+## 12. IEEE-754 Conversion (Conv page 1)
 
-Entering IEEE switches to **Hex** automatically; leaving it restores the previous base.
+The base does not change when you open Conv. To read an encoded word in hex, switch with **Shift 6** (or tap the HEX row); the panel shows it in every base anyway.
 
-| IEEE | 1 | 2 | 3 | 4 | 5 |
+| Conv | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
-| | f→32 | f→64 | | 32→f | 64→f |
+| Page 1 | f→32 | f→64 | 32→f | 64→f | |
 
 | Operation | Effect |
 |---|---|
@@ -382,7 +384,7 @@ Input source for f→32 / f→64:
 
 After decoding, X is displayed as a real. This is only a display tag; any later operation that changes X removes it and X goes back to a normal value.
 
-**Examples**
+**Examples (Hex mode: press Shift 6 first)**
 ```
 1 . 5  f→32      → 3FC00000
 0 . 1 +/- f→64   → BFB999999999999A (+/- adds a leading minus on the input line)
@@ -391,11 +393,11 @@ After decoding, X is displayed as a real. This is only a display tag; any later 
 
 ---
 
-## 13. Gray Code and ASCII (Code)
+## 13. Gray Code and ASCII (Conv page 2)
 
-| Code | 1 | 2 | 3 | 4 | 5 |
+| Conv | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
-| | X→G | G→X | α→X | X→α | |
+| Page 2 | X→G | G→X | α→X | X→α | |
 
 ### Gray code
 
