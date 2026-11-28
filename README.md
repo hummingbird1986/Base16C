@@ -48,7 +48,7 @@ An **HP-16C-style programmer's calculator** for the HP Prime, running as a full-
 
 ```
 ┌──────────────────────────────────────────────┐
-│ Base 8 1/2              |Size: 64|2's C G|Grp| │  ← status bar
+│ Base 8 1/2                |Size: 64|2's|Grp| │  ← status bar
 ├──────────────────────────────────────────────┤
 │ BCD                          0100 0101 0010  │
 │ HEX                                    1 C4  │  ← panel: X in every base
@@ -68,17 +68,17 @@ An **HP-16C-style programmer's calculator** for the HP Prime, running as a full-
 
 The **left side** shows the current base and menu page, e.g. `Base 16 · Shift 2/3`. When Shift or ALPHA is active, it shows `SHIFT`, `ALPHA` or `alpha` (in yellow) instead.
 
-The **right side** shows the word size, mode and flags:
+The **right side** shows the word size, mode and display flags:
 
 | Indicator | Meaning |
 |---|---|
 | `Size: 64` | Word size (bits) |
 | `UNS` / `1's` / `2's` | Unsigned / 1's complement / 2's complement |
-| <span style="color:red">`C`</span> (red) | Carry flag (HP-16C flag 4) |
-| <span style="color:green">`G`</span> (green) | Out-of-range flag (HP-16C flag 5) |
 | `T` | Tag: show `0x` / `0o` / `0b` prefixes |
 | `P` | Padding: pad with leading zeros to the word size |
 | `Grp` | Grouping: show digits in groups |
+
+The C and G flags are not in the status bar; they are shown after the `X:` label of the stack (see [section 7](#7-flags-c-and-g)).
 
 Errors and notices appear temporarily on the right side in red text, and clear on the next key press.
 
@@ -245,14 +245,15 @@ The rules match the HP-16C.
 | `FF + 01` | `00` | 1 | 0 |
 | `80 + 80` | `00` | 1 | 1 |
 
-While a flag is set, it is also shown **in front of X** (stack level 1), in the same colours: <span style="color:red">`C`</span> directly followed by <span style="color:green">`G`</span>, one space before the number (prefixes such as `0x` included):
+While a flag is set, it is shown **right after the `X:` label** (stack level 1): <span style="color:red">`C`</span> in bright red, directly followed by <span style="color:green">`G`</span> in bright green. The number stays right-aligned and gets the rest of the row:
 
 ```
-X:                          CG 0x FF
-X:                              C FF
+X:CG                           0x FF
+X:C                               FF
+X:G                                    ← X empty: the flags still show
 ```
 
-The prefix follows the flags, not the value: it disappears as soon as the flag is cleared, and after SWAP it stays on level 1 with whatever value is there. The C / G annunciators in the status bar are unchanged.
+The flags belong to level 1, not to the value: they disappear as soon as the flag is cleared, and after SWAP they stay on level 1 with whatever value is there. They are shown even when the stack is empty. The status bar no longer shows C / G.
 
 Both flags can be set or cleared manually with the checkboxes in **Conf.** (Carry / Overflow).
 
@@ -260,7 +261,9 @@ Both flags can be set or cleared manually with the checkboxes in **Conf.** (Carr
 
 ## 8. Menu Overview
 
-The menu at the bottom of the screen is **touch only**. **← / →** page within a menu group, **↑ / ↓** move to the previous or next group, and **Esc** or **Menu** returns to the top-level menu. There are no Back keys: use **Menu** (or **Esc** with an empty input line).
+The menu at the bottom of the screen is **touch only**. **← / →** page within a menu group, **↑ / ↓** move to the previous or next group, and **Esc** or **Menu** returns to the top-level menu. There are no Back keys.
+
+> **Note:** pressing the physical **Menu** key always returns to the **top level of the soft menu** (page 1), from any submenu or page. The input line is kept. **Esc** does the same only when the input line is empty; otherwise it clears the input line first.
 
 A label ending in **▶** opens a submenu. Conversions use **→** instead (`f→32`, `X→G`, `α→X`), so the two never look alike.
 
@@ -487,7 +490,7 @@ Useful for recovering from a wrong logic operation, high bits truncated by W.SZE
 | Shift ← / Shift → | SL / SR (shift left / right one bit) |
 | ↑ / ↓ | Switch menu group |
 | Esc | Clear input / return to top-level menu |
-| Menu | Return to top-level menu |
+| Menu | Return to the top level of the soft menu (input line kept) |
 | Help | Show key help |
 | Home / Apps | Leave the app |
 | Tap a panel row | Switch base |

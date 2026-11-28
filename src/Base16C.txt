@@ -994,8 +994,8 @@ BEGIN
   RETURN rows;
 END;
 
-// Word state in four parts so C can be drawn in red and G in green:
-// {"|Size: 64|2's", " C" or "", " G" or "", "|T P Grp|" or "|"}.
+// Word state: "|Size: 64|2's|T P Grp|". C and G are not shown here; they sit
+// after the X: label of the stack (zDFL).
 zST()
 BEGIN
   LOCAL ms := {"UNS", "1's", "2's"};
@@ -1007,8 +1007,7 @@ BEGIN
   IF BNz == 1 THEN f := f + " P"; END;
   IF BNg == 1 THEN f := f + " Grp"; END;
   IF DIM(f) > 0 THEN f := "|" + MID(f, 2) + "|"; ELSE f := "|"; END;
-  RETURN {"|Size: " + STRING(BNw,1) + "|" + ms(km), IFTE(BNc == 1, " C", ""),
-          IFTE(BNo == 1, " G", ""), f};
+  RETURN "|Size: " + STRING(BNw,1) + "|" + ms(km) + f;
 END;
 
 zMENU()
@@ -1024,14 +1023,13 @@ BEGIN
   DRAWMENU(lb);
 END;
 
-// Flag prefix for stack level 1, from the current state: "CG ", "C ",
-// "G " or "". C and G adjacent, one space before the number.
+// Flags for stack level 1, from the current state: "CG", "C", "G" or "".
+// Drawn right after the X: label, so they read "X:CG".
 zFL()
 BEGIN
   LOCAL t := "";
   IF BNc == 1 THEN t := "C"; END;
   IF BNo == 1 THEN t := t + "G"; END;
-  IF DIM(t) > 0 THEN t := t + " "; END;
   RETURN t;
 END;
 
@@ -1082,21 +1080,9 @@ BEGIN
     TEXTOUT_P(zMsg, G0, 315-w, 23, 2, #FF3030h);
     zMsg := "";
   ELSE
-    // Word state, right-aligned; the carry C in red and out-of-range G in
-    // green, statuses like the HP-16C's C / G annunciators, not errors.
-    ch := zST();
-    x := 315 - zTW(ch(1) + ch(2) + ch(3) + ch(4), 2);
-    TEXTOUT_P(ch(1), G0, x, 23, 2, #FFFFFFh);
-    x := x + zTW(ch(1), 2);
-    IF DIM(ch(2)) > 0 THEN
-      TEXTOUT_P(ch(2), G0, x, 23, 2, #FF3030h);
-      x := x + zTW(ch(2), 2);
-    END;
-    IF DIM(ch(3)) > 0 THEN
-      TEXTOUT_P(ch(3), G0, x, 23, 2, #30E030h);
-      x := x + zTW(ch(3), 2);
-    END;
-    IF DIM(ch(4)) > 0 THEN TEXTOUT_P(ch(4), G0, x, 23, 2, #FFFFFFh); END;
+    // Word state, right-aligned.
+    s := zST();
+    TEXTOUT_P(s, G0, 315 - zTW(s, 2), 23, 2, #FFFFFFh);
   END;
 
   // Nine 20px rows from y=40; the entry line takes the last one.
@@ -1149,30 +1135,33 @@ BEGIN
   WHILE rt >= r AND lv <= SIZE(BNstk) DO
     s := zS(zX(lv), BNb);
     IF SIZE(BNstk(lv)) == 3 THEN s := BNstk(lv, 3); END;
-    // Level 1 carries the C / G flags in front of its first row.
+    // Level 1 carries the C / G flags after its X: label ("X:CG"); the
+    // number gets what is left of the row.
     pr := IFTE(lv == 1, zFL(), "");
     pw := 0;
     IF DIM(pr) > 0 THEN pw := zTW(pr, 3); END;
     f := 3; ch := {s};
     IF zTW(s, 3) + pw > 284 THEN
       f := 2;
-      IF DIM(pr) > 0 THEN pw := zTW(pr, 2); END;
       ch := zWR(s, 2, 284 - pw);
     END;
     nl := SIZE(ch);
     IF rt - nl + 1 < r THEN BREAK; END;
     FOR k FROM 1 TO nl DO
       y := 40 + 20*(rt-nl+k-1);
-      IF k == 1 THEN TEXTOUT_P(zLV(lv), G0, 4, y, 3, #000000h); END;
+      IF k == 1 THEN
+        TEXTOUT_P(zLV(lv), G0, 4, y, 3, #000000h);
+        IF DIM(pr) > 0 THEN zDFL(4 + zTW(zLV(lv), 3), y, 3); END;
+      END;
       w := zTW(ch(k), f);
       TEXTOUT_P(ch(k), G0, 316-w, y + IFTE(f == 3, 0, 2), f, #000000h);
-      IF k == 1 AND DIM(pr) > 0 THEN zDFL(316-w-pw, y + IFTE(f == 3, 0, 2), f); END;
     END;
     rt := rt - nl; lv := lv + 1;
   END;
   // X Y Z T stay labelled when empty (black, as filled ones), as far as the rows allow.
   WHILE rt >= r AND lv <= 4 DO
     TEXTOUT_P(zLV(lv), G0, 4, 40 + 20*(rt-1), 3, #000000h);
+    IF lv == 1 THEN zDFL(4 + zTW("X:", 3), 40 + 20*(rt-1), 3); END;
     rt := rt - 1; lv := lv + 1;
   END;
 
@@ -1311,6 +1300,8 @@ BEGIN
       END;
       zAL := 0;
     END;
+    // Menu (physical key): back to the top level of the soft menu, page 1,
+    // from any folder or page. The entry line is left as it is.
     IF k == 13 THEN zPI := 1; zPP := 1; END;
     IF k == 3  THEN zHELP(); END;
     IF k == 5  THEN zEX := 1; END;
