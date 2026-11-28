@@ -115,13 +115,13 @@ The number on the input line is pushed onto the stack automatically when you pre
 
 Pressing **`.`** or **EEX** starts real-number entry, in which only 0–9 are accepted. A real can only be consumed by **f→32 / f→64**; any other operation shows `Real: press f→32 or f→64`.
 
-### Text (ASCII→ only)
+### Text (α→X only)
 
 - **ALPHA**: enter uppercase letters
 - **Shift ALPHA**: enter lowercase letters
 - Press again to turn it off
 - Letters are on the keys marked with orange letters; space is on the usual space key
-- At most 8 characters; text can only be consumed by **ASCII→**
+- At most 8 characters; text can only be consumed by **α→X**
 
 ---
 
@@ -253,7 +253,7 @@ Both flags can be set or cleared manually with the checkboxes in **Conf.** (Carr
 
 The menu at the bottom of the screen is **touch only**. **← / →** page within a menu group, **↑ / ↓** move to the previous or next group, and **Esc** or **Menu** returns to the top-level menu. The last slot on each page, **Back**, also returns to the top-level menu.
 
-A label ending in **▶** opens a submenu. Conversions use **→** instead (`f→32`, `→Gray`, `ASCII→`), so the two never look alike.
+A label ending in **▶** opens a submenu. Conversions use **→** instead (`f→32`, `X→G`, `α→X`), so the two never look alike.
 
 | Top-level menu | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
@@ -393,30 +393,34 @@ After decoding, X is displayed as a real. This is only a display tag; any later 
 
 | Code | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
-| | →Gray | Gray→ | →ASCII | ASCII→ | |
+| | X→G | G→X | α→X | X→α | |
 
 ### Gray code
 
+**G** stands for Gray code: **X→G** converts binary to Gray, **G→X** converts back.
+
 | Operation | Effect |
 |---|---|
-| **→Gray** | Binary to Gray code: `X XOR (X >> 1)` |
-| **Gray→** | Gray code back to binary |
+| **X→G** | Binary to Gray code: `X XOR (X >> 1)` |
+| **G→X** | Gray code back to binary |
 
 ```
-(Bin) 1011 →Gray     → 1110
-      1110 Gray→     → 1011
+(Bin) 1011 X→G     → 1110
+      1110 G→X     → 1011
 ```
 
 ### ASCII
 
+**α** stands for ASCII text: **α→X** turns typed text into a number, **X→α** shows X as text.
+
 | Operation | Effect |
 |---|---|
-| **→ASCII** | Display each byte of X as a character (e.g. `"HI"`). Non-printable bytes are shown as `·` |
-| **ASCII→** | Convert text entered with ALPHA (up to 8 characters) to a number, 8 bits per character. The word size is enlarged if needed. With an empty input line, it restores X from its ASCII display to a normal number |
+| **α→X** | Convert text entered with ALPHA (up to 8 characters) to a number, 8 bits per character. The word size is enlarged if needed. With an empty input line, it restores X from its ASCII display to a normal number |
+| **X→α** | Display each byte of X as a character (e.g. `"HI"`). Non-printable bytes are shown as `·` |
 
 ```
-ALPHA H I  ASCII→      → 4849 (Hex)
-4 1 4 2 4 3 →ASCII     → "ABC"
+ALPHA H I  α→X      → 4849 (Hex)
+4 1 4 2 4 3 X→α     → "ABC"
 ```
 
 ---
@@ -456,7 +460,7 @@ Useful for recovering from a wrong logic operation, high bits truncated by W.SZE
 |---|---|
 | 0–9, A–F | Enter digits (current base) |
 | `.` / EEX | Enter a real (for f→32 / f→64) |
-| ALPHA / Shift ALPHA | Enter uppercase / lowercase text (for ASCII→) |
+| ALPHA / Shift ALPHA | Enter uppercase / lowercase text (for α→X) |
 | Enter | Push / DUP |
 | Del | Backspace / DROP |
 | Shift Del | UNDO |
@@ -490,8 +494,8 @@ Useful for recovering from a wrong logic operation, high bits truncated by W.SZE
 | `Bit number must be 0-<word size − 1>` | Bit number for B? / SB / CB out of range |
 | `Word size in X must be 1-64` | Invalid value for W.SZE |
 | `Real: press f→32 or f→64` | A real was entered, but a non-IEEE key was pressed |
-| `Text: press ASCII→` | Text was entered, but a key other than ASCII→ was pressed |
-| `Type text with ALPHA first` | ASCII→ was pressed with no text entered |
+| `Text: press α→X` | Text was entered, but a key other than α→X was pressed |
+| `Type text with ALPHA first` | α→X was pressed with no text entered |
 | `8 characters at most` | Text is longer than 8 characters |
 | `Nothing to undo` | There is no step to undo yet |
 | `Error on key N` | Internal error; the app does not exit and can still be used |
