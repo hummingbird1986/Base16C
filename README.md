@@ -364,7 +364,7 @@ B 6 Enter 4 MASKL AND     → B0 (4 ones on the left = F0)
 
 ## 12. IEEE-754 Conversion (Conv page 1)
 
-The base does not change when you open Conv. To read an encoded word in hex, switch with **Shift 6** (or tap the HEX row); the panel shows it in every base anyway.
+The base never changes in Conv. **f→32 / f→64** show their result on the stack as hex (`0x3FC00000`) whatever the current base, and **32→f / 64→f** show it as a real (`1.5 f32`). Both are display tags: the next operation that changes X shows it normally again.
 
 | Conv | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
@@ -384,10 +384,10 @@ Input source for f→32 / f→64:
 
 After decoding, X is displayed as a real. This is only a display tag; any later operation that changes X removes it and X goes back to a normal value.
 
-**Examples (Hex mode: press Shift 6 first)**
+**Examples (any base)**
 ```
-1 . 5  f→32      → 3FC00000
-0 . 1 +/- f→64   → BFB999999999999A (+/- adds a leading minus on the input line)
+1 . 5  f→32      → 0x3FC00000
+0 . 1 +/- f→64   → 0xBFB999999999999A (+/- adds a leading minus on the input line)
 4 0 4 9 0 F D B  32→f   → ≈ 3.14159274
 ```
 
