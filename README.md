@@ -245,6 +245,15 @@ The rules match the HP-16C.
 | `FF + 01` | `00` | 1 | 0 |
 | `80 + 80` | `00` | 1 | 1 |
 
+While a flag is set, it is also shown **in front of X** (stack level 1), in the same colours: <span style="color:red">`C`</span> before <span style="color:green">`G`</span>, one space apart and one space before the number (prefixes such as `0x` included):
+
+```
+1:                         C G 0x FF
+1:                              C FF
+```
+
+The prefix follows the flags, not the value: it disappears as soon as the flag is cleared, and after SWAP it stays on level 1 with whatever value is there. The C / G annunciators in the status bar are unchanged.
+
 Both flags can be set or cleared manually with the checkboxes in **Conf.** (Carry / Overflow).
 
 ---
