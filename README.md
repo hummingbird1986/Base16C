@@ -272,6 +272,8 @@ Base switching and RMD are on keys only (Shift 2 / 8 / 0 / 6, Shift ÷).
 | Page 2: n bits | SLn | SRn | RLn | RRn | ASRn |
 | Page 3: through carry | RLC | RRC | RLCn | RRCn | LJ |
 
+**SL** and **SR** are also on **Shift ←** and **Shift →** (the round direction pad), from any menu page.
+
 Keys in the same position on pages 1 and 2 perform the same operation: SL and SLn are both on key 1, ASR and ASRn both on key 5, and so on.
 
 | Operation | Effect | C |
@@ -472,6 +474,7 @@ Useful for recovering from a wrong logic operation, high bits truncated by W.SZE
 | Shift + key left of + | W.SZE (word size from X) |
 | +/- | Negate; toggle minus sign while typing |
 | ← / → | Page within a menu group |
+| Shift ← / Shift → | SL / SR (shift left / right one bit) |
 | ↑ / ↓ | Switch menu group |
 | Esc | Clear input / return to top-level menu |
 | Menu | Return to top-level menu |
