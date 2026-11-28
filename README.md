@@ -491,9 +491,16 @@ Useful for recovering from a wrong logic operation, high bits truncated by W.SZE
 | ↑ / ↓ | Switch menu group |
 | Esc | Clear input / return to top-level menu |
 | Menu | Return to the top level of the soft menu (input line kept) |
-| Help | Show key help |
+| Help | Open the built-in manual (see [Help](#help-and-info)) |
+| View | Views menu: Help / Calculator |
 | Home / Apps | Leave the app |
 | Tap a panel row | Switch base |
+
+### Help and Info
+
+- **Help** opens a built-in manual with 14 topics, from Quick start to Messages. The index lists them: **↑ / ↓** select, **Enter** or a tap opens one. Inside a topic, **↑ / ↓** (or PgUp / PgDn) change the page, **← / →** go to the previous / next topic, **Menu** returns to the index, and **Esc** goes back to the index and then closes the manual. **Help** or **Done** closes it from anywhere. A tap on the lower half of the text shows the next page.
+- **View** opens the app's Views menu: **Help** opens the same manual, **Calculator** returns to the calculator.
+- **Shift Apps (Info)** shows the app note: a one-page overview with the main keys.
 
 ---
 

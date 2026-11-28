@@ -1176,25 +1176,413 @@ BEGIN
   zMENU();
 END;
 
+// ---------------- help ----------------
+// The Help key opens a manual: an index of topics (zHT), each topic laid out
+// once when opened (zHLY) and shown 12 rows a page. Line markup in zHT:
+//   "*Heading"   blue heading
+//   "~example"   green, indented (keystroke examples)
+//   "key|text"   key in the left column, text wrapped at x=100
+//   "text"       plain paragraph, wrapped; "" is a blank row.
+// Selected topic in the index, kept between visits.
+zHI:=1;
+
+zHT()
+BEGIN
+  RETURN {
+ {"Quick start", {
+  "Base16C is an HP-16C style programmer's calculator: RPN, words of 1 to 64 bits, unsigned, 1's or 2's complement.",
+  "",
+  "*Try it",
+  "~Shift 6  →  Hex",
+  "~1 F Enter 3 +  →  X: 22",
+  "~Shift 0  →  Dec, X: 34",
+  "",
+  "Digits are read in the current base. A number being typed is pushed by any operation key, so no Enter is needed before +.",
+  "",
+  "*Using this help",
+  "Up / Down|previous / next page",
+  "Left / Right|previous / next topic",
+  "Menu|topic index",
+  "Esc|back to the index, then close",
+  "Help|close help",
+  "Tap|the lower half of the text: next page"}},
+ {"The screen", {
+  "*Status bar",
+  "Left: the base and menu page (Base 16 · Shift 2/3); SHIFT, ALPHA or alpha in yellow while active.",
+  "Right: word size, mode (UNS, 1's, 2's), T tag, P padding, Grp grouping. Messages show here in red until the next key.",
+  "*Panel",
+  "X in BCD, HEX, DEC, OCT and BIN. The current base is blue with a dot (OCT •). While typing it follows the input line.",
+  "Tap a HEX / DEC / OCT / BIN row to switch to that base.",
+  "*Stack",
+  "Levels X: Y: Z: T: then 5: 6: and so on; the depth is unlimited. A red C and green G after X: are the flags.",
+  "*Input line and menu",
+  "The number being typed is shown in blue above the menu. The six menu labels are touch keys; a label ending in ▶ opens a submenu."}},
+ {"Entering numbers", {
+  "*Integers",
+  "0-9, A-F|digits of the current base",
+  "+/-|add or remove a leading minus",
+  "Del|delete the last character",
+  "Esc|clear the input line",
+  "In Hex 10 means 16, in Bin 10 means 2. A digit outside the base gives Not a base-N digit. At most 80 characters.",
+  "*Reals (IEEE-754 only)",
+  ". or EEX|start a real; only 0-9 accepted",
+  "A real can only be used by f→32 or f→64 (Conv▶).",
+  "*Text (α→X only)",
+  "ALPHA|upper-case letters",
+  "Shift ALPHA|lower-case letters",
+  "Press the same key again to stop. Letters are the orange ones on the keys; space is the key left of +. At most 8 characters, used only by α→X."}},
+ {"Stack", {
+  "Enter|push the input; empty line: DUP",
+  "Del|empty line: DROP X",
+  ", (comma)|SWAP X and Y",
+  "Shift Esc|clear the stack and input",
+  "Shift 4 (U)|UNDO the last step",
+  "Two-number operations take Y and X, leave the result in X and drop the stack one level.",
+  "*Examples",
+  "~(Dec) 12 Enter Enter ×  →  144",
+  "~(Hex) 5A Enter Enter SL  →  Y: 5A  X: B4"}},
+ {"Base and word size", {
+  "*Base",
+  "Shift 2|Bin",
+  "Shift 8|Oct",
+  "Shift 0|Dec",
+  "Shift 6|Hex",
+  "Or tap a panel row. The base only changes how numbers are shown and typed; stack values stay the same. A number on the input line is pushed in the old base first.",
+  "*Word size: W.SZE",
+  "Put 1-64 in X, then tap W.SZE (top menu) or press Shift + the key left of +.",
+  "~(Dec) 16 W.SZE  →  16 bits",
+  "~(Hex) 40 W.SZE  →  64 bits",
+  "A smaller word cuts the high bits of every stack value; UNDO brings them back.",
+  "*Sign mode (in Conf.)",
+  "Unsigned|8 bits: 0 to 255, FF = 255",
+  "1's compl|-127 to 127, FF = -0",
+  "2's compl|-128 to 127, FF = -1",
+  "The mode changes how the bits are read, never the bits."}},
+ {"Arithmetic", {
+  "+   -|Y + X,  Y - X",
+  "×|low word of Y × X",
+  "÷|Y ÷ X, cut toward 0",
+  "Shift ÷|RMD: remainder, sign of Y",
+  "+/-|negate X (empty input line)",
+  "Divide by 0 leaves the stack as it was. In 1's complement, + and - use end-around carry.",
+  "*Examples (2's, 8 bits, Dec)",
+  "~100 Enter 30 +  →  -126, G set",
+  "~7 Enter 2 ÷  →  3, C set",
+  "~7 Enter 2 Shift ÷  →  1"}},
+ {"Flags C and G", {
+  "C (red)|carry: does not fit as unsigned",
+  "G (green)|out of range: does not fit as signed",
+  "A set flag shows right after the X: label: X:CG, X:C or X:G.",
+  "*What sets them",
+  "+|C carry; G signed overflow",
+  "-|C borrow; G signed overflow",
+  "×|G product too big; C kept",
+  "÷|C remainder not 0; G (2's) most negative ÷ -1",
+  "+/-|G (2's) negating the most negative",
+  "Shifts|C the last bit shifted out",
+  "Others|both unchanged",
+  "In Unsigned mode G follows C for + and -.",
+  "*8-bit examples",
+  "~7F + 01 = 80    C 0, G 1",
+  "~FF + 01 = 00    C 1, G 0",
+  "~80 + 80 = 00    C 1, G 1",
+  "Set or clear them in Conf. (Carry, Overflow)."}},
+ {"Menus", {
+  "Tap a label to run it. Keys move around:",
+  "Left / Right|page within a group",
+  "Up / Down|previous / next group",
+  "Menu|top level, page 1 (input kept)",
+  "Esc|top level, when the input is empty",
+  "*Top level",
+  "Page 1|Conf. W.SZE Shift▶ Logic▶ Bits▶ Conv▶",
+  "Page 2|UNDO",
+  "*Groups",
+  "Shift▶|1 bit; n bits; through carry",
+  "Logic▶|AND OR XOR NOT; NAND NOR XNOR",
+  "Bits▶|SB CB B? #B MASKL MASKR",
+  "Conv▶|IEEE-754; Gray and ASCII",
+  "▶ opens a submenu, → is a conversion (f→32, X→G)."}},
+ {"Shift and rotate", {
+  "Page 1|SL SR RL RR ASR (1 bit)",
+  "Page 2|SLn SRn RLn RRn ASRn",
+  "Page 3|RLC RRC RLCn RRCn LJ",
+  "Shift Left / Right|SL / SR, from any menu",
+  "SL / SR|shift, fill with 0; C = bit out",
+  "ASR|shift right, keep the sign bit",
+  "RL / RR|rotate; the bit out wraps round",
+  "RLC / RRC|rotate through C",
+  "...n|value in Y, count n (0-64) in X",
+  "LJ|shift X left until its top bit is 1, then push the count",
+  "*Examples (8 bits, Bin)",
+  "~10010110 RL  →  0010 1101, C 1",
+  "~10010110 Enter 11 RLn  →  3 bits (11 is binary)",
+  "~10110 LJ  →  Y: 1011 0000  X: 11"}},
+ {"Logic and bits", {
+  "*Logic▶",
+  "AND OR XOR|Y op X",
+  "NAND NOR XNOR|Y op X, inverted",
+  "NOT|invert every bit of X",
+  "*Bits▶ (bit 0 is the rightmost)",
+  "SB / CB|set / clear bit n of Y (n in X)",
+  "B?|push bit n of Y (0 or 1); Y kept",
+  "#B|count the 1 bits of X",
+  "MASKL|n ones on the left (n in X)",
+  "MASKR|n ones on the right",
+  "Bit numbers are typed in the current base too (in Hex bit 10 is A). Shift 0 to type them in Dec; the stack does not change.",
+  "*Examples",
+  "~(Bin) 10100000 Enter 10 SB  →  1010 0100",
+  "~(Hex, 8 bits) B6 Enter 4 MASKL AND  →  B0"}},
+ {"Conversions", {
+  "*Conv▶ page 1: IEEE-754",
+  "f→32 / f→64|encode a real as single / double",
+  "32→f / 64→f|show X as a single / double real",
+  "f→32 and f→64 take the real or integer on the input line, or X when it is empty; the word size grows to 32 / 64 if needed. Results show as 0x... or 1.5 f32 until X changes.",
+  "~1.5 f→32  →  0x3FC00000",
+  "~0.1 +/- f→64  →  0xBFB999999999999A",
+  "*Conv▶ page 2: Gray and ASCII",
+  "X→G|binary to Gray: X XOR (X>>1)",
+  "G→X|Gray back to binary",
+  "α→X|ALPHA text (8 characters) to a number, 8 bits each",
+  "X→α|show the bytes of X as text",
+  "~(Bin) 1011 X→G  →  1110",
+  "~ALPHA H I α→X  →  4849 (Hex)",
+  "~(Hex) 414243 X→α  →  'ABC'",
+  "α→X with an empty input line turns X shown as text back into a number."}},
+ {"Settings (Conf.)", {
+  "Tag|prefix 0x / 0o / 0b",
+  "Padding|leading zeros to the word size",
+  "Grouping|Hex by 2, Bin by 4, Oct/Dec by 3",
+  "Carry|set or clear C",
+  "Overflow|set or clear G",
+  "Mode|Unsigned, 1's or 2's complement",
+  "Negative|how negative values show:",
+  "|Base 10 only: minus in DEC only (default)",
+  "|All bases: minus in every base",
+  "|Bit pattern: never a minus",
+  "*UNDO",
+  "Shift 4 (U), or UNDO on top-level page 2, undoes the last change: stack, C, G, word size, mode and base. One level; press again to redo.",
+  "Paging menus, typing digits and failed operations do not count. The input line is not affected."}},
+ {"Key summary", {
+  "0-9 A-F|digits",
+  ". or EEX|real (for f→32 / f→64)",
+  "ALPHA|text; Shift ALPHA lower case",
+  "Enter|push / DUP",
+  "Del|backspace / DROP",
+  ", (comma)|SWAP",
+  "+ - × ÷|arithmetic",
+  "Shift ÷|RMD",
+  "+/-|negate / minus sign",
+  "Shift 2 8 0 6|Bin / Oct / Dec / Hex",
+  "Shift _|W.SZE (key left of +)",
+  "Shift 4 (U)|UNDO / redo",
+  "Shift Esc|clear stack",
+  "Esc|clear input / top menu",
+  "Menu|top menu",
+  "Left / Right|menu page",
+  "Up / Down|menu group",
+  "Shift Left / Right|SL / SR",
+  "Tap panel row|switch base",
+  "Help|this manual",
+  "Shift Apps|Info: about the app",
+  "Home / Apps|leave; the state is kept"}},
+ {"Messages", {
+  "Too few arguments|not enough values on the stack",
+  "Divide by 0|stack unchanged",
+  "Not a base-N digit|digit not in this base",
+  "Not a decimal digit|reals and text take 0-9 only",
+  "n in X must be 0-64|shift count out of range",
+  "n in X must be 0-size|MASKL / MASKR count too big",
+  "Bit number must be 0-...|B? SB CB: 0 to word size - 1",
+  "Word size in X must be 1-64|W.SZE",
+  "Real: press f→32 or f→64|a real can only be encoded",
+  "Text: press α→X|text can only become a number",
+  "Type text with ALPHA first|α→X with no text",
+  "8 characters at most|text too long",
+  "Nothing to undo|no step yet",
+  "Error on key N|internal error; the app keeps running"}}
+  };
+END;
+
+// Greedy word wrap of s to rows no wider than wd in font f.
+zWW(s, f, wd)
+BEGIN
+  LOCAL t, k, c, cur, r;
+  IF zTW(s, f) <= wd THEN RETURN {s}; END;
+  r := {}; cur := "";
+  t := zTOK(s, " ");
+  FOR k FROM 1 TO SIZE(t) DO
+    IF DIM(cur) > 0 THEN c := cur + " " + t(k); ELSE c := t(k); END;
+    IF DIM(cur) > 0 AND zTW(c, f) > wd THEN
+      r(SIZE(r)+1) := cur; cur := t(k);
+    ELSE
+      cur := c;
+    END;
+  END;
+  IF DIM(cur) > 0 OR SIZE(r) == 0 THEN r(SIZE(r)+1) := cur; END;
+  RETURN r;
+END;
+
+// Lay a topic's lines out as rows; a row is a list of {text, x, colour}.
+zHLY(ls)
+BEGIN
+  LOCAL rows, k, j, s, c, p, a, ch;
+  rows := {};
+  FOR k FROM 1 TO SIZE(ls) DO
+    s := ls(k);
+    c := "";
+    IF DIM(s) > 0 THEN c := MID(s, 1, 1); END;
+    CASE
+      IF DIM(s) == 0 THEN rows(SIZE(rows)+1) := {{"", 4, #000000h}}; END;
+      IF c == "*" THEN
+        // A heading never ends a page: push it to the next one.
+        IF (SIZE(rows) MOD 12) == 11 THEN rows(SIZE(rows)+1) := {{"", 4, #000000h}}; END;
+        rows(SIZE(rows)+1) := {{MID(s, 2), 4, #1050D0h}};
+      END;
+      IF c == "~" THEN
+        ch := zWW(MID(s, 2), 2, 300);
+        FOR j FROM 1 TO SIZE(ch) DO rows(SIZE(rows)+1) := {{ch(j), 14, #007000h}}; END;
+      END;
+      DEFAULT
+        p := INSTRING(s, "|");
+        IF p == 0 THEN
+          ch := zWW(s, 2, 312);
+          FOR j FROM 1 TO SIZE(ch) DO rows(SIZE(rows)+1) := {{ch(j), 4, #000000h}}; END;
+        ELSE
+          a := "";
+          IF p > 1 THEN a := LEFT(s, p-1); END;
+          ch := zWW(MID(s, p+1), 2, 216);
+          // A key too wide for its column gets a row of its own.
+          IF DIM(a) > 0 AND zTW(a, 2) > 92 THEN
+            rows(SIZE(rows)+1) := {{a, 4, #0030A0h}}; a := "";
+          END;
+          FOR j FROM 1 TO SIZE(ch) DO
+            IF j == 1 AND DIM(a) > 0 THEN
+              rows(SIZE(rows)+1) := {{a, 4, #0030A0h}, {ch(j), 100, #000000h}};
+            ELSE
+              rows(SIZE(rows)+1) := {{ch(j), 100, #000000h}};
+            END;
+          END;
+        END;
+    END;
+  END;
+  RETURN rows;
+END;
+
+// The help viewer: its own event loop until Done / Help / Esc (from the index).
+// Home / Apps close it and leave the app as usual.
 zHELP()
 BEGIN
-  LOCAL n := CHAR(10);
-  MSGBOX("0-9 A-F: digits (current base)" + n +
-         ". EEX: real, for f→32 / f→64 (Conv)" + n +
-         "ALPHA / Shift ALPHA: text, for α→X" + n +
-         "Enter: push / dup   Del: backspace / drop" + n +
-         "Shift Esc: clear stack   Shift 4 (U): UNDO" + n +
-         ", : swap X,Y" + n +
-         "+ - : add, subtract   +/- : negate" + n +
-         "× ÷ : multiply, divide   Shift ÷ : RMD" + n +
-         "C: carry / borrow, ÷ remainder not 0" + n +
-         "G: result out of range (+ - × ÷ +/-)" + n +
-         "Base: Shift 2/8/0/6 or tap HEX/DEC/OCT/BIN" + n +
-         "Shift _ (left of +): word size (W.SZE)" + n +
-         "Left/Right: menu page   Up/Down: menu group" + n +
-         "Shift Left / Shift Right: SL / SR" + n +
-         "Esc: clear entry / back   Menu: top menu" + n +
-         "Home / Apps: leave the app");
+  // At most 8 names per LOCAL (9+ is a syntax error on the device).
+  LOCAL ht, nt, md, sel, top, rows, pg, np;
+  LOCAL d, w, a, i, k, m, y, r;
+  LOCAL s, tx, ty;
+  ht := zHT(); nt := SIZE(ht);
+  sel := zHI;
+  IF sel < 1 OR sel > nt THEN sel := 1; END;
+  md := 0; top := 1; pg := 1; np := 1; rows := {}; d := 1;
+  WHILE 1 DO
+    IF d THEN
+      RECT_P(G0, 0, 20, 319, 219, #FFFFFFh, #FFFFFFh);
+      RECT_P(G0, 0, 20, 319, 37, #4F4F4Fh, #4F4F4Fh);
+      IF md == 0 THEN
+        TEXTOUT_P("Base16C Help", G0, 4, 23, 2, #FFFFFFh);
+        s := "Topics"; TEXTOUT_P(s, G0, 315 - zTW(s, 2), 23, 2, #FFD040h);
+        IF sel < top THEN top := sel; END;
+        IF sel > top + 11 THEN top := sel - 11; END;
+        FOR i FROM top TO MIN(nt, top + 11) DO
+          y := 40 + 15*(i - top);
+          IF i == sel THEN RECT_P(G0, 0, y-1, 319, y+13, #D8E4F8h, #D8E4F8h); END;
+          s := STRING(i, 1);
+          TEXTOUT_P(s, G0, 26 - zTW(s, 2), y, 2, #808080h);
+          TEXTOUT_P(ht(i, 1), G0, 36, y, 2, IFTE(i == sel, #1050D0h, #000000h));
+        END;
+        IF nt > 12 THEN
+          IF top > 1 THEN TEXTOUT_P("▲", G0, 306, 40, 2, #808080h); END;
+          IF top + 11 < nt THEN TEXTOUT_P("▼", G0, 306, 205, 2, #808080h); END;
+        END;
+        DRAWMENU({"Open", "", "", "", "", "Done"});
+      ELSE
+        s := STRING(sel, 1) + ". " + ht(sel, 1);
+        TEXTOUT_P(s, G0, 4, 23, 2, #FFFFFFh);
+        s := STRING(pg, 1) + "/" + STRING(np, 1);
+        TEXTOUT_P(s, G0, 315 - zTW(s, 2), 23, 2, #FFD040h);
+        FOR i FROM 1 TO 12 DO
+          k := 12*(pg - 1) + i;
+          IF k <= SIZE(rows) THEN
+            r := rows(k);
+            y := 40 + 15*(i - 1);
+            FOR m FROM 1 TO SIZE(r) DO
+              IF DIM(r(m, 1)) > 0 THEN TEXTOUT_P(r(m, 1), G0, r(m, 2), y, 2, r(m, 3)); END;
+            END;
+          END;
+        END;
+        DRAWMENU({"Index", "Prev", "Next", "PgUp", "PgDn", "Done"});
+      END;
+    END;
+    d := 1; a := 0;
+    w := WAIT(-1);
+    // Actions: 1 index/open, 2 prev topic, 3 next topic, 4 page up / select up,
+    // 5 page down / select down, 6 done, 7 open topic sel, 8 next page or topic.
+    IF TYPE(w) == 6 THEN
+      d := 0;
+      IF SIZE(w) >= 3 THEN
+        IF B→R(w(1)) == 3 THEN
+          tx := B→R(w(2)); ty := B→R(w(3)); d := 1;
+          IF ty >= 220 THEN
+            m := MIN(6, FLOOR(tx*6/320) + 1);
+            IF md == 0 THEN a := IFTE(m == 1, 7, IFTE(m == 6, 6, 0));
+            ELSE a := m;
+            END;
+          ELSE
+            IF md == 0 THEN
+              IF ty >= 39 THEN
+                i := top + FLOOR((ty - 39)/15);
+                IF i <= nt AND i < top + 12 THEN sel := i; a := 7; END;
+              END;
+            ELSE
+              a := IFTE(ty >= 130, 8, 4);
+            END;
+          END;
+        END;
+      END;
+    ELSE
+      CASE
+        IF w == 3 THEN a := 6; END;
+        IF w == 4 THEN a := IFTE(md == 0, 6, 1); END;
+        IF w == 13 THEN a := IFTE(md == 0, 0, 1); END;
+        IF w == 30 THEN a := IFTE(md == 0, 7, 8); END;
+        IF w == 2 THEN a := 4; END;
+        IF w == 12 THEN a := 5; END;
+        IF w == 7 THEN a := IFTE(md == 0, 0, 2); END;
+        IF w == 8 THEN a := IFTE(md == 0, 7, 3); END;
+        IF w == 5 THEN zEX := 1; a := 6; END;
+        IF w == 0 THEN zEX := 2; a := 6; END;
+        DEFAULT d := 0;
+      END;
+    END;
+    IF a == 6 THEN zHI := sel; RETURN; END;
+    IF a == 1 THEN md := 0; END;
+    IF a == 2 THEN sel := IFTE(sel > 1, sel - 1, nt); a := 7; END;
+    IF a == 3 THEN sel := IFTE(sel < nt, sel + 1, 1); a := 7; END;
+    IF a == 4 THEN
+      IF md == 0 THEN sel := IFTE(sel > 1, sel - 1, nt);
+      ELSE IF pg > 1 THEN pg := pg - 1; ELSE d := 0; END;
+      END;
+    END;
+    IF a == 5 THEN
+      IF md == 0 THEN sel := IFTE(sel < nt, sel + 1, 1);
+      ELSE IF pg < np THEN pg := pg + 1; ELSE d := 0; END;
+      END;
+    END;
+    IF a == 8 THEN
+      IF pg < np THEN pg := pg + 1; ELSE sel := IFTE(sel < nt, sel + 1, 1); a := 7; END;
+    END;
+    IF a == 7 THEN
+      rows := zHLY(ht(sel, 2));
+      np := MAX(1, CEILING(SIZE(rows)/12));
+      pg := 1; md := 1; zHI := sel; d := 1;
+    END;
+  END;
 END;
 
 zKEY(k)
@@ -1306,6 +1694,8 @@ BEGIN
     IF k == 3  THEN zHELP(); END;
     IF k == 5  THEN zEX := 1; END;
     IF k == 0  THEN zEX := 2; END;
+    // View: leave the loop for the app's Views menu (Help / Calculator).
+    IF k == 9  THEN zEX := 3; END;
   END;
 END;
 
@@ -1374,7 +1764,11 @@ BEGIN
     // point.
     IF NOT zSQ(u) THEN zU := u; END;
   END;
-  IF zEX == 2 THEN STARTVIEW(-4, 1); ELSE STARTVIEW(-1, 1); END;
+  CASE
+    IF zEX == 2 THEN STARTVIEW(-4, 1); END;
+    IF zEX == 3 THEN STARTVIEW(7, 1); END;
+    DEFAULT STARTVIEW(-1, 1);
+  END;
 END;
 
 // ---------------- app views ----------------
@@ -1386,6 +1780,23 @@ BEGIN
 END;
 
 Num()
+BEGIN
+  zMAIN();
+END;
+
+// Views menu (View key): the manual, or back to the calculator.
+VIEW "Help", zVH()
+BEGIN
+  DIMGROB_P(G9, 640, 40);
+  zEX := 0;
+  zHELP();
+  // Home / Apps pressed inside the manual leave the app.
+  IF zEX == 1 THEN STARTVIEW(-1, 1); RETURN; END;
+  IF zEX == 2 THEN STARTVIEW(-4, 1); RETURN; END;
+  zMAIN();
+END;
+
+VIEW "Calculator", zVC()
 BEGIN
   zMAIN();
 END;
