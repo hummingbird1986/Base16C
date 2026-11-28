@@ -134,7 +134,7 @@ Pressing **`.`** or **EEX** starts real-number entry, in which only 0–9 are ac
 | **DROP** | Del (with an empty input line) | Drop X. While typing, Del deletes one character |
 | **SWAP** | `,` key | Swap X and Y. A number on the input line is pushed first |
 | **Clear stack** | Shift + Esc | Clear the whole stack and the input line |
-| **UNDO** | Shift + Del, or menu `UNDO` | Undo the last step; see [section 15](#15-undo) |
+| **UNDO** | Shift + 4 (the U key), or menu `UNDO` | Undo the last step; see [section 15](#15-undo) |
 | **Clear input** | Esc | Clear the input line. If it is already empty, Esc returns to the top-level menu |
 
 **Example: squaring**
@@ -443,7 +443,7 @@ Tap **Conf.** to open the "Base16C Setup" dialog:
 
 ## 15. UNDO
 
-Press **Shift + Del**, or tap **UNDO** on top-level menu page 2.
+Press **Shift + 4** (the U key), or tap **UNDO** on top-level menu page 2.
 
 - Reverts the last change: stack, C, G, word size, sign mode and base are all restored to their previous state
 - One level only; **pressing it again redoes** (HP-48 style)
@@ -463,7 +463,7 @@ Useful for recovering from a wrong logic operation, high bits truncated by W.SZE
 | ALPHA / Shift ALPHA | Enter uppercase / lowercase text (for α→X) |
 | Enter | Push / DUP |
 | Del | Backspace / DROP |
-| Shift Del | UNDO |
+| Shift 4 (U) | UNDO |
 | Shift Esc | Clear stack |
 | `,` | SWAP (exchange X and Y) |
 | + − × ÷ | Arithmetic |
