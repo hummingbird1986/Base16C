@@ -18,7 +18,7 @@ EXPORT BNo:=0;
 EXPORT BNstk:={};
 
 zCmd:="";
-// Base in use before entering f.Conv (page 4), restored on leaving it.
+// Base in use before entering IEEE (page 5), restored on leaving it.
 zOB:=16;
 // Letter entry: zAL 0 off, 1 ALPHA (upper), 2 alpha (lower); zTX 1 while the
 // entry line holds text (letters typed), which only ASCII▶ accepts.
@@ -40,26 +40,27 @@ zRY:={};
 // change; {} when there is none. See zSN / zSQ / zUN and zMAIN.
 zU:={};
 
-// Menu pages, laid out as CSTMenu's Base pages. Item = {label, code}.
+// Menu pages. Item = {label, code}. A label ending in ▶ opens a folder (as in CSTMenu).
+// No base items (removed 2026-11-27): Shift 2/8/0/6 or a panel tap. RMD is on Shift ÷ only.
 // code < 0: go to page -code. 1 Conf, 2 Enter (Enter key only), 3 UNDO, 4 W.SZE (word size from X),
-// 102/108/110/116 base (from tapping a panel row, no menu item), 21-27 shift op (x), 31-37 shift op n times (y, n),
+// 102/108/110/116 base (Shift 2/8/0/6, or tapping a panel row; no menu item), 21-27 shift op (x), 31-37 shift op n times (y, n),
 // 61/62 + -, 63 negate, 64/65/66 × ÷ RMD,
 // 41-43 AND/OR/XOR, 44 NOT, 45-47 NAND/NOR/XNOR, 51 LJ, 52 B?,
 // 53/54 MASKL/MASKR (n in X), 55 #B (count of 1 bits), 56/57 SB/CB (set/clear bit n of Y),
 // 71/72 IEEE-754 single/double encode, 73/74 decode X, 81/82 binary<->Gray,
 // 83 show X as ASCII text, 84 text -> word.
 zPG:={
- {"", {{"Conf.",1},{"W.SZE",4},{"Shift",-2},{"Logic",-3},{"f.Conv",-4},{"Gray",-5},
-       {"ASCII",-6},{"RMD",66},{"UNDO",3},{"",0},{"",0},{"",0}}},
+ {"", {{"Conf.",1},{"W.SZE",4},{"Shift▶",-2},{"Logic▶",-3},{"Bits▶",-4},{"IEEE▶",-5},
+       {"Code▶",-6},{"UNDO",3},{"",0},{"",0},{"",0},{"",0}}},
  {"Shift", {{"SL",21},{"SR",22},{"RL",24},{"RR",25},{"ASR",23},{"Back",-1},
-                 {"SLn",31},{"SRn",32},{"RLn",34},{"RRn",35},{"",0},{"Back",-1},
+                 {"SLn",31},{"SRn",32},{"RLn",34},{"RRn",35},{"ASRn",33},{"Back",-1},
                  {"RLC",26},{"RRC",27},{"RLCn",36},{"RRCn",37},{"LJ",51},{"Back",-1}}},
- {"Logic", {{"AND",41},{"OR",42},{"XOR",43},{"NOT",44},{"NAND",45},{"Back",-1},
-                 {"NOR",46},{"XNOR",47},{"B?",52},{"#B",55},{"",0},{"Back",-1},
-                 {"MASKL",53},{"MASKR",54},{"SB",56},{"CB",57},{"",0},{"Back",-1}}},
+ {"Logic", {{"AND",41},{"OR",42},{"XOR",43},{"NOT",44},{"",0},{"Back",-1},
+                 {"NAND",45},{"NOR",46},{"XNOR",47},{"",0},{"",0},{"Back",-1}}},
+ {"Bits", {{"SB",56},{"CB",57},{"B?",52},{"#B",55},{"",0},{"Back",-1},
+                 {"MASKL",53},{"MASKR",54},{"",0},{"",0},{"",0},{"Back",-1}}},
  {"IEEE 754", {{"f▶32",71},{"f▶64",72},{"",0},{"32▶f",73},{"64▶f",74},{"Back",-1}}},
- {"Gray", {{"▶Gray",81},{"Gray▶",82},{"",0},{"",0},{"",0},{"Back",-1}}},
- {"ASCII", {{"▶ASCII",83},{"ASCII▶",84},{"",0},{"",0},{"",0},{"Back",-1}}}
+ {"Code", {{"▶Gray",81},{"Gray▶",82},{"▶ASCII",83},{"ASCII▶",84},{"",0},{"Back",-1}}}
 };
 
 // ---------------- word engine (copy of BaseN.hpprgm, Bt* -> BN*) ----------------
@@ -1127,7 +1128,7 @@ zHELP()
 BEGIN
   LOCAL n := CHAR(10);
   MSGBOX("0-9 A-F: digits (current base)" + n +
-         ". EEX: real, for f▶32 / f▶64 (f.Conv)" + n +
+         ". EEX: real, for f▶32 / f▶64 (IEEE)" + n +
          "ALPHA / Shift ALPHA: text, for ASCII▶" + n +
          "Enter: push / dup   Del: backspace / drop" + n +
          "Shift Esc: clear stack   Shift Del: UNDO" + n +
@@ -1136,7 +1137,8 @@ BEGIN
          "× ÷ : multiply, divide   Shift ÷ : RMD" + n +
          "C: carry / borrow, ÷ remainder not 0" + n +
          "G: result out of range (+ - × ÷ +/-)" + n +
-         "Tap HEX / DEC / OCT / BIN: switch base" + n +
+         "Base: Shift 2/8/0/6 or tap HEX/DEC/OCT/BIN" + n +
+         "Shift _ (left of +): word size (W.SZE)" + n +
          "Left/Right: menu page   Up/Down: menu group" + n +
          "Esc: clear entry / back   Menu: top menu" + n +
          "Home / Apps: leave the app");
@@ -1151,6 +1153,13 @@ BEGIN
   IF k == 36 THEN
     IF sh THEN zAL := IFTE(zAL == 2, 0, 2); ELSE zAL := IFTE(zAL == 1, 0, 1); END;
     RETURN;
+  END;
+  // Shift + digit 2 / 8 / 0 / 6: switch to base 2 / 8 / 10 / 16 (keys 43 / 33 / 47 / 39);
+  // Shift + the key left of + (49, space): word size from X, as W.SZE.
+  IF sh THEN
+    i := POS({43, 33, 47, 39}, k);
+    IF i > 0 THEN zDO(IFTE(i == 1, 102, IFTE(i == 2, 108, IFTE(i == 3, 110, 116)))); RETURN; END;
+    IF k == 49 THEN zDO(4); RETURN; END;
   END;
   IF zAL > 0 AND NOT sh THEN
     i := POS(zAK, k);
@@ -1306,11 +1315,11 @@ BEGIN
     END;
     IF DIM(zCmd) == 0 THEN zTX := 0; END;
     // Any event that changed the stack or the word state sets the undo
-    // point (before the f.Conv base switch, so paging is not an undo step).
+    // point (before the IEEE base switch, so paging is not an undo step).
     IF NOT zSQ(u) THEN zU := u; END;
-    // f.Conv shows IEEE words in hex: switch on entry, restore on exit.
-    IF p0 <> 4 AND zPI == 4 THEN zOB := BNb; BNb := 16; END;
-    IF p0 == 4 AND zPI <> 4 THEN BNb := zOB; END;
+    // IEEE shows its words in hex: switch on entry, restore on exit.
+    IF p0 <> 5 AND zPI == 5 THEN zOB := BNb; BNb := 16; END;
+    IF p0 == 5 AND zPI <> 5 THEN BNb := zOB; END;
   END;
   IF zEX == 2 THEN STARTVIEW(-4, 1); ELSE STARTVIEW(-1, 1); END;
 END;
