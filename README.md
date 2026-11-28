@@ -442,7 +442,7 @@ ALPHA H I  α→X      → 4849 (Hex)
 
 ## 14. Settings (Conf.)
 
-Tap **Conf.** to open the "Base16C Setup" dialog:
+Tap **Conf.** to open the "Base16C" settings dialog:
 
 | Option | Effect |
 |---|---|
