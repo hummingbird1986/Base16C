@@ -40,9 +40,9 @@ zU:={};
 
 // Menu pages. Item = {label, code}. A label ending in ▶ opens a folder (as in CSTMenu).
 // No Back items (removed 2026-11-28): Menu, or Esc with an empty entry line, returns to the top.
-// No base items (removed 2026-11-27): Shift 2/8/0/6 or a panel tap. RMD is on Shift ÷ only.
-// code < 0: go to page -code. 1 Conf, 2 Enter (Enter key only), 3 UNDO, 4 W.SZE (word size from X),
-// 102/108/110/116 base (Shift 2/8/0/6, or tapping a panel row; no menu item), 21-27 shift op (x), 31-37 shift op n times (y, n),
+// No base items (removed 2026-11-27): Shift B/O/D/H or a panel tap. RMD is on Shift ÷ only.
+// code < 0: go to page -code. 1 Conf, 2 Enter (Enter key only), 3 UNDO, 4 W.SZE (word size from X), 5 Quit,
+// 90/91/92 sign mode UNS/1's/2's (Shift 0/1/2), 102/108/110/116 base (Shift B/O/D/H, or tapping a panel row; no menu item), 21-27 shift op (x), 31-37 shift op n times (y, n),
 // 61/62 + -, 63 negate, 64/65/66 × ÷ RMD,
 // 41-43 AND/OR/XOR, 44 NOT, 45-47 NAND/NOR/XNOR, 51 LJ, 52 B?,
 // 53/54 MASKL/MASKR (n in X), 55 #B (count of 1 bits), 56/57 SB/CB (set/clear bit n of Y),
@@ -50,7 +50,7 @@ zU:={};
 // 83 show X as ASCII text, 84 text -> word.
 zPG:={
  {"", {{"Conf.",1},{"W.SZE",4},{"Shift▶",-2},{"Logic▶",-3},{"Bits▶",-4},{"Conv▶",-5},
-       {"UNDO",3},{"",0},{"",0},{"",0},{"",0},{"",0}}},
+       {"UNDO",3},{"",0},{"",0},{"",0},{"",0},{"Quit",5}}},
  {"Shift", {{"SL",21},{"SR",22},{"RL",24},{"RR",25},{"ASR",23},{"",0},
                  {"SLn",31},{"SRn",32},{"RLn",34},{"RRn",35},{"ASRn",33},{"",0},
                  {"RLC",26},{"RRC",27},{"RLCn",36},{"RRCn",37},{"LJ",51},{"",0}}},
@@ -637,14 +637,14 @@ BEGIN
   m := BNm;
   IF m < 0 OR m > 2 THEN m := 2; END;
   mU := (m == 0); m1 := (m == 1); m2 := (m == 2);
-  // Left column: Tag, Padding, Grouping, Carry. Right column: sign mode, G.
+  // Left column: Tag, Zero-Pad, Grouping, Carry. Right column: sign mode, G.
   IF INPUT({{p, 1, {30, 8, 0}}, {z, 1, {30, 8, 1}},
             {g, 1, {30, 8, 2}}, {cy, 1, {30, 8, 3}},
             {mU, 3, {84, 8, 0}}, {m1, 1, {84, 8, 1}},
             {m2, 1, {84, 8, 2}}, {ov, 1, {84, 8, 3}},
             {s, {"Base 10 only", "All bases", "Bit pattern"}, {30, 62, 4}}},
            "Base16C",
-           {"Tag", "Padding", "Grouping", "Carry",
+           {"Tag", "Zero-Pad", "Grouping", "Carry",
             "Unsigned", "1's compl", "2's compl", "Overflow",
             "Negative"},
            {"Prefix 0b / 0o / 0x, e.g. 0xFF",
@@ -785,6 +785,8 @@ BEGIN
   IF a == 0 THEN RETURN; END;
   IF a < 0 THEN zPI := -a; zPP := 1; RETURN; END;
   IF a == 3 THEN zUN(); RETURN; END;
+  // Quit: the only way out of the app (Home, Apps, View, CAS are ignored).
+  IF a == 5 THEN zEX := 1; RETURN; END;
   // IEEE encode: the real being typed (pushed), else X (replaced).
   // Text -> word: the text typed on the entry line with ALPHA; with no
   // text typed, X shown as text ("HI" from X→α) goes back to its number.
@@ -840,6 +842,7 @@ BEGIN
   END;
   IF a == 1 THEN zSET(); RETURN; END;
   IF a > 100 THEN BNb := a - 100; RETURN; END;
+  IF a >= 90 AND a <= 92 THEN BNm := a - 90; RETURN; END;
   n := SIZE(BNstk);
   k := (a >= 31 AND a <= 43) OR (a >= 45 AND a <= 47) OR a == 52 OR a == 56 OR a == 57 OR (a >= 61 AND a <= 62) OR (a >= 64 AND a <= 66);
   IF k AND n < 2 THEN zMsg := "Too few arguments"; RETURN; END;
@@ -994,7 +997,7 @@ BEGIN
   RETURN rows;
 END;
 
-// Word state: "|Size: 64|2's|T P Grp|". C and G are not shown here; they sit
+// Word state: "|Size: 64|2's|T Z Grp|". C and G are not shown here; they sit
 // after the X: label of the stack (zDFL).
 zST()
 BEGIN
@@ -1004,7 +1007,7 @@ BEGIN
   IF km < 1 OR km > 3 THEN km := 3; END;
   f := "";
   IF BNp == 1 THEN f := f + " T"; END;
-  IF BNz == 1 THEN f := f + " P"; END;
+  IF BNz == 1 THEN f := f + " Z"; END;
   IF BNg == 1 THEN f := f + " Grp"; END;
   IF DIM(f) > 0 THEN f := "|" + MID(f, 2) + "|"; ELSE f := "|"; END;
   RETURN "|Size: " + STRING(BNw,1) + "|" + ms(km) + f;
@@ -1193,9 +1196,9 @@ BEGIN
   "Base16C is an HP-16C style programmer's calculator: RPN, words of 1 to 64 bits, unsigned, 1's or 2's complement.",
   "",
   "*Try it",
-  "~Shift 6  →  Hex",
+  "~Shift H  →  Hex",
   "~1 F Enter 3 +  →  X: 22",
-  "~Shift 0  →  Dec, X: 34",
+  "~Shift D  →  Dec, X: 34",
   "",
   "Digits are read in the current base. A number being typed is pushed by any operation key, so no Enter is needed before +.",
   "",
@@ -1209,7 +1212,7 @@ BEGIN
  {"The screen", {
   "*Status bar",
   "Left: the base and menu page (Base 16 · Shift 2/3); SHIFT, ALPHA or alpha in yellow while active.",
-  "Right: word size, mode (UNS, 1's, 2's), T tag, P padding, Grp grouping. Messages show here in red until the next key.",
+  "Right: word size, mode (UNS, 1's, 2's), T tag, Z zero-pad, Grp grouping. Messages show here in red until the next key.",
   "*Panel",
   "X in BCD, HEX, DEC, OCT and BIN. The current base is blue with a dot (OCT •). While typing it follows the input line.",
   "Tap a HEX / DEC / OCT / BIN row to switch to that base.",
@@ -1236,24 +1239,24 @@ BEGIN
   "Del|empty line: DROP X",
   ", (comma)|SWAP X and Y",
   "Shift Esc|clear the stack and input",
-  "Shift 4 (U)|UNDO the last step",
+  "Shift Del|UNDO the last step",
   "Two-number operations take Y and X, leave the result in X and drop the stack one level.",
   "*Examples",
   "~(Dec) 12 Enter Enter ×  →  144",
   "~(Hex) 5A Enter Enter SL  →  Y: 5A  X: B4"}},
  {"Base and word size", {
   "*Base",
-  "Shift 2|Bin",
-  "Shift 8|Oct",
-  "Shift 0|Dec",
-  "Shift 6|Hex",
+  "Shift B|Bin",
+  "Shift O|Oct (the , key)",
+  "Shift D|Dec",
+  "Shift H|Hex",
   "Or tap a panel row. The base only changes how numbers are shown and typed; stack values stay the same. A number on the input line is pushed in the old base first.",
   "*Word size: W.SZE",
   "Put 1-64 in X, then tap W.SZE (top menu) or press Shift + the key left of +.",
   "~(Dec) 16 W.SZE  →  16 bits",
   "~(Hex) 40 W.SZE  →  64 bits",
   "A smaller word cuts the high bits of every stack value; UNDO brings them back.",
-  "*Sign mode (in Conf.)",
+  "*Sign mode (Shift 0 / 1 / 2, or Conf.)",
   "Unsigned|8 bits: 0 to 255, FF = 255",
   "1's compl|-127 to 127, FF = -0",
   "2's compl|-128 to 127, FF = -1",
@@ -1295,7 +1298,7 @@ BEGIN
   "Esc|top level, when the input is empty",
   "*Top level",
   "Page 1|Conf. W.SZE Shift▶ Logic▶ Bits▶ Conv▶",
-  "Page 2|UNDO",
+  "Page 2|UNDO ... Quit (F6)",
   "*Groups",
   "Shift▶|1 bit; n bits; through carry",
   "Logic▶|AND OR XOR NOT; NAND NOR XNOR",
@@ -1328,7 +1331,7 @@ BEGIN
   "#B|count the 1 bits of X",
   "MASKL|n ones on the left (n in X)",
   "MASKR|n ones on the right",
-  "Bit numbers are typed in the current base too (in Hex bit 10 is A). Shift 0 to type them in Dec; the stack does not change.",
+  "Bit numbers are typed in the current base too (in Hex bit 10 is A). Shift D to type them in Dec; the stack does not change.",
   "*Examples",
   "~(Bin) 10100000 Enter 10 SB  →  1010 0100",
   "~(Hex, 8 bits) B6 Enter 4 MASKL AND  →  B0"}},
@@ -1350,17 +1353,17 @@ BEGIN
   "α→X with an empty input line turns X shown as text back into a number."}},
  {"Settings (Conf.)", {
   "Tag|prefix 0x / 0o / 0b",
-  "Padding|leading zeros to the word size",
+  "Zero-Pad|leading zeros to the word size",
   "Grouping|Hex by 2, Bin by 4, Oct/Dec by 3",
   "Carry|set or clear C",
   "Overflow|set or clear G",
-  "Mode|Unsigned, 1's or 2's complement",
+  "Mode|Unsigned, 1's or 2's compl (Shift 0 / 1 / 2)",
   "Negative|how negative values show:",
   "|Base 10 only: minus in DEC only (default)",
   "|All bases: minus in every base",
   "|Bit pattern: never a minus",
   "*UNDO",
-  "Shift 4 (U), or UNDO on top-level page 2, undoes the last change: stack, C, G, word size, mode and base. One level; press again to redo.",
+  "Shift Del, or UNDO on top-level page 2, undoes the last change: stack, C, G, word size, mode and base. One level; press again to redo.",
   "Paging menus, typing digits and failed operations do not count. The input line is not affected."}},
  {"Key summary", {
   "0-9 A-F|digits",
@@ -1372,9 +1375,10 @@ BEGIN
   "+ - × ÷|arithmetic",
   "Shift ÷|RMD",
   "+/-|negate / minus sign",
-  "Shift 2 8 0 6|Bin / Oct / Dec / Hex",
+  "Shift B O D H|Bin / Oct / Dec / Hex",
+  "Shift 0 1 2|Unsigned / 1's / 2's compl",
   "Shift _|W.SZE (key left of +)",
-  "Shift 4 (U)|UNDO / redo",
+  "Shift Del|UNDO / redo",
   "Shift Esc|clear stack",
   "Esc|clear input / top menu",
   "Menu|top menu",
@@ -1383,8 +1387,8 @@ BEGIN
   "Shift Left / Right|SL / SR",
   "Tap panel row|switch base",
   "Help|this manual",
-  "Shift Apps|Info: about the app",
-  "Home / Apps|leave; the state is kept"}},
+  "Quit (menu page 2)|leave; the state is kept",
+  "|Home, Apps, View, CAS do nothing"}},
  {"Messages", {
   "Too few arguments|not enough values on the stack",
   "Divide by 0|stack unchanged",
@@ -1469,7 +1473,7 @@ BEGIN
 END;
 
 // The help viewer: its own event loop until Done / Help / Esc (from the index).
-// Home / Apps close it and leave the app as usual.
+// Home / Apps are ignored here too.
 zHELP()
 BEGIN
   // At most 8 names per LOCAL (9+ is a syntax error on the device).
@@ -1555,8 +1559,6 @@ BEGIN
         IF w == 12 THEN a := 5; END;
         IF w == 7 THEN a := IFTE(md == 0, 0, 2); END;
         IF w == 8 THEN a := IFTE(md == 0, 7, 3); END;
-        IF w == 5 THEN zEX := 1; a := 6; END;
-        IF w == 0 THEN zEX := 2; a := 6; END;
         DEFAULT d := 0;
       END;
     END;
@@ -1595,14 +1597,15 @@ BEGIN
     IF sh THEN zAL := IFTE(zAL == 2, 0, 2); ELSE zAL := IFTE(zAL == 1, 0, 1); END;
     RETURN;
   END;
-  // Shift + digit 2 / 8 / 0 / 6: switch to base 2 / 8 / 10 / 16 (keys 43 / 33 / 47 / 39);
+  // Shift + letter B / O / D / H: switch to base 2 / 8 / 10 / 16 (keys 15 / 29 / 17 / 22);
+  // Shift + digit 0 / 1 / 2: Unsigned / 1's / 2's complement (keys 47 / 42 / 43);
   // Shift + the key left of + (49, space): word size from X, as W.SZE.
   IF sh THEN
-    i := POS({43, 33, 47, 39}, k);
+    i := POS({15, 29, 17, 22}, k);
     IF i > 0 THEN zDO(IFTE(i == 1, 102, IFTE(i == 2, 108, IFTE(i == 3, 110, 116)))); RETURN; END;
+    i := POS({47, 42, 43}, k);
+    IF i > 0 THEN zDO(89 + i); RETURN; END;
     IF k == 49 THEN zDO(4); RETURN; END;
-    // Shift 4 (the U key, 37): UNDO.
-    IF k == 37 THEN zUN(); RETURN; END;
     // Shift Left / Shift Right (round pad, 7 / 8): SL / SR, as the Shift menu keys.
     IF k == 7 THEN zDO(21); RETURN; END;
     IF k == 8 THEN zDO(22); RETURN; END;
@@ -1645,10 +1648,14 @@ BEGIN
         zCmd := zCmd + zEE();
       END;
     END;
-    // Del: backspace / drop. Shift Del does nothing (UNDO moved to Shift 4).
-    IF k == 19 AND NOT sh THEN
-      IF DIM(zCmd) > 0 THEN zCmd := MID(zCmd, 1, DIM(zCmd)-1);
-      ELSE zPOP();
+    // Del: backspace / drop. Shift Del: UNDO / redo.
+    IF k == 19 THEN
+      IF sh THEN
+        zUN();
+      ELSE
+        IF DIM(zCmd) > 0 THEN zCmd := MID(zCmd, 1, DIM(zCmd)-1);
+        ELSE zPOP();
+        END;
       END;
     END;
     IF k == 29 THEN
@@ -1681,6 +1688,7 @@ BEGIN
     IF k == 2  THEN zPI := IFTE(zPI > 1, zPI-1, SIZE(zPG)); zPP := 1; END;
     IF k == 12 THEN zPI := IFTE(zPI < SIZE(zPG), zPI+1, 1); zPP := 1; END;
     IF k == 4 THEN
+      // Shift Esc: clear the stack and input. Esc: clear the input, else top menu.
       IF sh THEN
         BNstk := {}; zCmd := "";
       ELSE
@@ -1692,10 +1700,7 @@ BEGIN
     // from any folder or page. The entry line is left as it is.
     IF k == 13 THEN zPI := 1; zPP := 1; END;
     IF k == 3  THEN zHELP(); END;
-    IF k == 5  THEN zEX := 1; END;
-    IF k == 0  THEN zEX := 2; END;
-    // View: leave the loop for the app's Views menu (Help / Calculator).
-    IF k == 9  THEN zEX := 3; END;
+    // Home (5), Apps (0), View (9), CAS (10) do nothing: only Quit leaves.
   END;
 END;
 
@@ -1764,11 +1769,8 @@ BEGIN
     // point.
     IF NOT zSQ(u) THEN zU := u; END;
   END;
-  CASE
-    IF zEX == 2 THEN STARTVIEW(-4, 1); END;
-    IF zEX == 3 THEN STARTVIEW(7, 1); END;
-    DEFAULT STARTVIEW(-1, 1);
-  END;
+  // Quit: back to the Application Library.
+  STARTVIEW(-4, 1);
 END;
 
 // ---------------- app views ----------------
@@ -1790,9 +1792,6 @@ BEGIN
   DIMGROB_P(G9, 640, 40);
   zEX := 0;
   zHELP();
-  // Home / Apps pressed inside the manual leave the app.
-  IF zEX == 1 THEN STARTVIEW(-1, 1); RETURN; END;
-  IF zEX == 2 THEN STARTVIEW(-4, 1); RETURN; END;
   zMAIN();
 END;
 

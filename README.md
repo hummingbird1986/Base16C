@@ -40,7 +40,7 @@ An **HP-16C-style programmer's calculator** for the HP Prime, running as a full-
 
 > The app must be used from **Home view**. It does not work correctly in CAS view.
 
-**Leaving the app:** press **Home** to return to Home view, or **Apps** to return to the Application Library. The stack, word size, base and other state are preserved when you come back.
+**Leaving the app:** tap **Quit** (top-level menu page 2, F6) to return to the Application Library. This is the only way out: **Home**, **Apps**, **View** and **CAS** do nothing while the app runs. The stack, word size, base and other state are preserved when you come back.
 
 ---
 
@@ -75,7 +75,7 @@ The **right side** shows the word size, mode and display flags:
 | `Size: 64` | Word size (bits) |
 | `UNS` / `1's` / `2's` | Unsigned / 1's complement / 2's complement |
 | `T` | Tag: show `0x` / `0o` / `0b` prefixes |
-| `P` | Padding: pad with leading zeros to the word size |
+| `Z` | Zero-Pad: pad with leading zeros to the word size |
 | `Grp` | Grouping: show digits in groups |
 
 The C and G flags are not in the status bar; they are shown after the `X:` label of the stack (see [section 7](#7-flags-c-and-g)).
@@ -90,7 +90,7 @@ The panel always shows **the value of X in every base**. While you are typing, i
 - **HEX / DEC / OCT / BIN**: base 16 / 10 / 8 / 2
 - The current base's label is shown in blue, followed by a dot (`OCT •`)
 - Long values (e.g. 64-bit BIN) wrap onto multiple lines automatically
-- **Tap the HEX / DEC / OCT / BIN row (including its wrapped lines) to switch to that base**, or press **Shift 2 / 8 / 0 / 6**
+- **Tap the HEX / DEC / OCT / BIN row (including its wrapped lines) to switch to that base**, or press **Shift B / O / D / H**
 
 ### Stack
 
@@ -134,7 +134,7 @@ Pressing **`.`** or **EEX** starts real-number entry, in which only 0–9 are ac
 | **DROP** | Del (with an empty input line) | Drop X. While typing, Del deletes one character |
 | **SWAP** | `,` key | Swap X and Y. A number on the input line is pushed first |
 | **Clear stack** | Shift + Esc | Clear the whole stack and the input line |
-| **UNDO** | Shift + 4 (the U key), or menu `UNDO` | Undo the last step; see [section 15](#15-undo) |
+| **UNDO** | Shift + Del, or menu `UNDO` | Undo the last step; see [section 15](#15-undo) |
 | **Clear input** | Esc | Clear the input line. If it is already empty, Esc returns to the top-level menu |
 
 **Example: squaring**
@@ -153,14 +153,14 @@ Pressing **`.`** or **EEX** starts real-number entry, in which only 0–9 are ac
 
 ### Switching base
 
-Press **Shift** followed by a digit key, or **tap the HEX / DEC / OCT / BIN row on the panel**. The current base's label is blue and followed by a dot.
+Press **Shift** followed by the letter key of the base (the orange letter: B, O, D, H), or **tap the HEX / DEC / OCT / BIN row on the panel**. The current base's label is blue and followed by a dot.
 
 | Base | Keys | Or tap |
 |---|---|---|
-| Bin (2) | **Shift 2** | BIN row |
-| Oct (8) | **Shift 8** | OCT row |
-| Dec (10) | **Shift 0** | DEC row |
-| Hex (16) | **Shift 6** | HEX row |
+| Bin (2) | **Shift B** | BIN row |
+| Oct (8) | **Shift O** (the `,` key) | OCT row |
+| Dec (10) | **Shift D** | DEC row |
+| Hex (16) | **Shift H** | HEX row |
 
 There are no base keys on the menu.
 
@@ -182,7 +182,7 @@ When the word size is reduced, the high bits of every stack value beyond the new
 
 ### Sign mode
 
-Selected in **Conf.**:
+Press **Shift 0** (Unsigned), **Shift 1** (1's complement) or **Shift 2** (2's complement), or select it in **Conf.**:
 
 | Mode | 8-bit range | Value of `FF` |
 |---|---|---|
@@ -270,11 +270,11 @@ A label ending in **▶** opens a submenu. Conversions use **→** instead (`f�
 | Top-level menu | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
 | Page 1 | Conf. | W.SZE | Shift▶ | Logic▶ | Bits▶ | Conv▶ |
-| Page 2 | UNDO | | | | | |
+| Page 2 | UNDO | | | | | Quit |
 
 **Conv▶** holds all conversions: IEEE-754 on page 1, Gray code and ASCII on page 2.
 
-Base switching and RMD are on keys only (Shift 2 / 8 / 0 / 6, Shift ÷).
+Base switching and RMD are on keys only (Shift B / O / D / H, Shift ÷).
 
 ---
 
@@ -358,7 +358,7 @@ Bit n has the value 2ⁿ. The least significant bit (LSB) is bit 0; the top bit 
 | 10 | `1010` | `12` | `10` | `A` |
 | 31 | `11111` | `37` | `31` | `1F` |
 
-To avoid converting in your head, switch to Dec temporarily (**Shift 0** or tap **DEC**) to enter the bit number in decimal, then switch back. Stack values are not affected.
+To avoid converting in your head, switch to Dec temporarily (**Shift D** or tap **DEC**) to enter the bit number in decimal, then switch back. Stack values are not affected.
 
 **Example (Bin)**
 ```
@@ -447,7 +447,7 @@ Tap **Conf.** to open the "Base16C" settings dialog:
 | Option | Effect |
 |---|---|
 | **Tag** | Show base prefixes: `0x`, `0o`, `0b` |
-| **Padding** | Pad with leading zeros to the word size |
+| **Zero-Pad** | Pad with leading zeros to the word size |
 | **Grouping** | Group digits: Hex by 2, Bin by 4, Oct/Dec by 3 |
 | **Carry** | Set or clear C manually |
 | **Unsigned / 1's compl / 2's compl** | Sign mode |
@@ -458,7 +458,7 @@ Tap **Conf.** to open the "Base16C" settings dialog:
 
 ## 15. UNDO
 
-Press **Shift + 4** (the U key), or tap **UNDO** on top-level menu page 2.
+Press **Shift + Del**, or tap **UNDO** on top-level menu page 2.
 
 - Reverts the last change: stack, C, G, word size, sign mode and base are all restored to their previous state
 - One level only; **pressing it again redoes** (HP-48 style)
@@ -478,12 +478,13 @@ Useful for recovering from a wrong logic operation, high bits truncated by W.SZE
 | ALPHA / Shift ALPHA | Enter uppercase / lowercase text (for α→X) |
 | Enter | Push / DUP |
 | Del | Backspace / DROP |
-| Shift 4 (U) | UNDO |
+| Shift Del | UNDO |
 | Shift Esc | Clear stack |
 | `,` | SWAP (exchange X and Y) |
 | + − × ÷ | Arithmetic |
 | Shift ÷ | RMD |
-| Shift 2 / 8 / 0 / 6 | Switch to Bin / Oct / Dec / Hex |
+| Shift B / O / D / H | Switch to Bin / Oct / Dec / Hex |
+| Shift 0 / 1 / 2 | Unsigned / 1's / 2's complement |
 | Shift + key left of + | W.SZE (word size from X) |
 | +/- | Negate; toggle minus sign while typing |
 | ← / → | Page within a menu group |
@@ -492,15 +493,14 @@ Useful for recovering from a wrong logic operation, high bits truncated by W.SZE
 | Esc | Clear input / return to top-level menu |
 | Menu | Return to the top level of the soft menu (input line kept) |
 | Help | Open the built-in manual (see [Help](#help-and-info)) |
-| View | Views menu: Help / Calculator |
-| Home / Apps | Leave the app |
+| Quit (menu page 2, F6) | Leave the app |
+| Home / Apps / View / CAS | Nothing (use Quit) |
 | Tap a panel row | Switch base |
 
 ### Help and Info
 
 - **Help** opens a built-in manual with 14 topics, from Quick start to Messages. The index lists them: **↑ / ↓** select, **Enter** or a tap opens one. Inside a topic, **↑ / ↓** (or PgUp / PgDn) change the page, **← / →** go to the previous / next topic, **Menu** returns to the index, and **Esc** goes back to the index and then closes the manual. **Help** or **Done** closes it from anywhere. A tap on the lower half of the text shows the next page.
-- **View** opens the app's Views menu: **Help** opens the same manual, **Calculator** returns to the calculator.
-- **Shift Apps (Info)** shows the app note: a one-page overview with the main keys.
+- The app note (a one-page overview with the main keys) is shown by **Info** in the Application Library, after Quit.
 
 ---
 
