@@ -1685,7 +1685,7 @@ BEGIN
   "Page 1|SL SR RL RR ASR (1 bit)",
   "Page 2|SLn SRn RLn RRn ASRn",
   "Page 3|RLC RRC RLCn RRCn LJ",
-  "Plot / View|SL / SR, from any menu (the keys left and right of the pad); Shift Left / Right too",
+  "Plot / View|SL / SR, from any menu (the keys left and right of the pad)",
   "Shift Plot / View|SLn / SRn: value in Y, count in X",
   "SL / SR|shift, fill with 0; C = bit out",
   "ASR|shift right, keep the sign bit",
@@ -1810,7 +1810,7 @@ BEGIN
   "Menu|top menu",
   "Left / Right|menu page",
   "Up / Down|menu group",
-  "Plot / View|SL / SR (also Shift Left / Right)",
+  "Plot / View|SL / SR",
   "Shift Plot / View|SLn / SRn",
   "Shift C / Shift G|clear C / clear G",
   "Tap panel row|switch base",
@@ -2103,9 +2103,6 @@ BEGIN
     IF k == 6 THEN zDO(31); RETURN; END;
     IF k == 9 THEN zDO(32); RETURN; END;
     IF k == 21 THEN BNo := 0; RETURN; END;
-    // Shift Left / Shift Right (round pad, 7 / 8): SL / SR, as the Shift menu keys.
-    IF k == 7 THEN zDO(21); RETURN; END;
-    IF k == 8 THEN zDO(22); RETURN; END;
   END;
   IF zAL > 0 AND NOT sh THEN
     i := POS(zAK, k);

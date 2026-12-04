@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Base16C Quick Reference</title>
+<style>
+@page { size: A4; margin: 9mm 10mm; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; font: 8.1pt/1.28 -apple-system, "Helvetica Neue", sans-serif; font-weight: 400; color: #111; }
+h1 { font-size: 17pt; margin: 0; letter-spacing: .5px; }
+h1 small { font-size: 9.5pt; font-weight: 400; color: #666; margin-left: 8px; }
+h2 { font-size: 10pt; margin: 7px 0 3px; padding-bottom: 2px; border-bottom: 1.5px solid #2456c7; color: #2456c7; }
+.top { display: flex; gap: 14px; align-items: flex-start; }
+.screen { position: relative; width: 320px; height: 240px; overflow: hidden; border: 1px solid #333; border-radius: 3px; flex: none; }
+.screen img { position: absolute; width: 746px; left: -212px; top: -151px; }
+.b { position: absolute; width: 17px; height: 17px; border-radius: 50%; background: #e8590c; color: #fff;
+     font: 700 10px/17px sans-serif; text-align: center; box-shadow: 0 0 0 1.5px #fff; }
+.z { position: absolute; border: 2px solid #e8590c; border-radius: 3px; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 8pt; background: #eef2fb; padding: 2px 4px; }
+td { padding: 1.6px 4px; border-bottom: 1px solid #e3e5ea; vertical-align: top; }
+td.n { width: 18px; } td.n span { display: inline-block; width: 15px; height: 15px; border-radius: 50%; background: #e8590c; color: #fff; font: 700 9px/15px sans-serif; text-align: center; }
+kbd { font: 600 8pt "SF Mono", Menlo, monospace; background: #f2f3f5; border: 1px solid #c9ccd3; border-bottom-width: 2px; border-radius: 3px; padding: 0 3px; white-space: nowrap; }
+.t { font: 600 8pt "SF Mono", Menlo, monospace; color: #2456c7; white-space: nowrap; }
+.dim { color: #777; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.ex { font: 7.6pt Menlo, monospace; background: #f4f8f1; border-left: 3px solid #4a9b3a; padding: 3px 6px; margin: 3px 0; }
+.legend { font-size: 8.3pt; margin-top: 5px; width: 320px; }
+.legend b { color: #e8590c; }
+.foot { margin-top: 6px; font-size: 7.8pt; color: #777; text-align: center; }
+.k td:first-child{width:118px}
+.screen + .legend{}
+.cols td:first-child{white-space:nowrap}
+.mock{width:300px;border:1px solid #333;border-radius:3px;font:13px/20px -apple-system,sans-serif;background:#fff;overflow:hidden}
+.mt{background:#4f4f4f;color:#fff;padding:0 4px;height:19px;line-height:19px;font-size:12px;display:flex;justify-content:space-between}
+.mr{position:relative;height:20px;padding:0 4px}
+.mr i{font-style:normal;font-size:10px;color:#808080;position:absolute;left:4px;top:1px}
+.mr i.cur{color:#1050d0}
+.mr em{font-style:normal;position:absolute;right:4px}
+.mr u{text-decoration:none;color:#909090;position:absolute;left:47px}
+.mr.dec{background:#fff3e8;box-shadow:inset 0 0 0 2px #e8590c}
+.mr.stk{border-top:1px solid #a0a0a0}
+.mr.stk i{font-size:13px;color:#000;top:0}
+.figs{display:flex;gap:24px;align-items:flex-start;margin-top:4px}
+.figs figcaption{font-size:8pt;margin-top:3px;width:300px}
+</style></head><body>
+
+<h1>Base16C Quick Reference <small>HP-16C style programmer's calculator · HP Prime · RPN</small></h1>
+
+<div class="top">
+ <div>
+  <h2>Screen and touch zones</h2>
+  <div class="screen">
+   <img src="screenshot.png">
+   <div class="z" style="left:200px;top:21px;width:44px;height:17px"></div><div class="b" style="left:213px;top:2px">1</div>
+   <div class="z" style="left:244px;top:21px;width:21px;height:17px"></div><div class="b" style="left:246px;top:2px">2</div>
+   <div class="z" style="left:265px;top:21px;width:54px;height:17px"></div><div class="b" style="left:283px;top:2px">3</div>
+   <div class="z" style="left:2px;top:79px;width:316px;height:78px"></div><div class="b" style="left:48px;top:80px">4</div>
+   <div class="z" style="left:1px;top:219px;width:318px;height:20px"></div><div class="b" style="left:60px;top:200px">5</div>
+  </div>
+  <div class="legend">
+   Status bar, left: <span class="t">Base 16 · Shift 1/3</span> = base · menu group and page;
+   SHIFT / ALPHA show in yellow while active. Until the next key, the right side may show an error (red)
+   or <span style="color:#d22">Carry</span> / <span style="color:#2a2">Overflow</span>.<br>
+   Panel: X in BCD/HEX/DEC/OCT/BIN; the current base is blue with a dot. Stack
+   <span class="t">X: Y: Z: T: 5: …</span> has unlimited depth;
+   <span class="t">X:<span style="color:#d22">C</span><span style="color:#2a2">G</span></span> are the flags.<br><b>DEC row:</b> when the top bit of X is 1, a grey second reading (<span class="t">UNS: 255</span> / <span class="t">2's: -1</span>) appears; see page 2.
+  </div>
+ </div>
+
+ <div style="flex:1">
+  <h2>Touch ⇄ keys</h2>
+  <table>
+   <tr><th></th><th>Tap</th><th>Does</th><th>Key equivalent</th></tr>
+   <tr><td class="n"><span>1</span></td><td><span class="t">Size: 64</span></td><td>Size dialog: 8/16/32/64 or Other… (1–64)</td><td><kbd>Shift</kbd><kbd>␣</kbd> W.SZE: size from X</td></tr>
+   <tr><td class="n"><span>2</span></td><td><span class="t">UNS/1's/2's</span></td><td>Step UNS → 1's → 2's</td><td><kbd>Shift</kbd><kbd>0</kbd>/<kbd>1</kbd>/<kbd>2</kbd> to pick one</td></tr>
+   <tr><td class="n"><span>3</span></td><td><span class="t">T Z Grp</span></td><td>Toggle Tag / Zero-Pad / Grouping (white = on)</td><td>No key → <span class="t">Conf.</span> menu</td></tr>
+   <tr><td class="n"><span>4</span></td><td>HEX/DEC/<br>OCT/BIN row</td><td>Switch base (values unchanged)</td><td><kbd>Shift</kbd><kbd>H</kbd> <kbd>D</kbd> <kbd>O</kbd> <kbd>B</kbd><br><span class="dim">O is on the <kbd>,</kbd> key</span></td></tr>
+   <tr><td class="n"><span>5</span></td><td>Six menu labels</td><td>Run it; ▶ opens a submenu</td><td>See below</td></tr>
+   <tr><td></td><td class="dim">Page in menu</td><td>Next / previous page</td><td><kbd>◀</kbd> <kbd>▶</kbd></td></tr>
+   <tr><td></td><td class="dim">Change group</td><td>Previous / next group</td><td><kbd>▲</kbd> <kbd>▼</kbd></td></tr>
+   <tr><td></td><td class="dim">Back to top</td><td>Top level, page 1</td><td><kbd>Menu</kbd>; <kbd>Esc</kbd> when input is empty</td></tr>
+   <tr><td></td><td><span class="t">SL</span> / <span class="t">SR</span></td><td>Shift 1 bit; C = bit out</td><td><kbd>Plot</kbd> / <kbd>View</kbd></td></tr>
+   <tr><td></td><td><span class="t">SLn</span> / <span class="t">SRn</span></td><td>Shift Y by X bits</td><td><kbd>Shift</kbd><kbd>Plot</kbd> / <kbd>Shift</kbd><kbd>View</kbd></td></tr>
+   <tr><td></td><td><span class="t">RMD</span> (no label)</td><td>Remainder of Y ÷ X, sign of Y</td><td><kbd>Shift</kbd><kbd>÷</kbd></td></tr>
+   <tr><td></td><td><span class="t">Undo</span> (top p2, slot 5)</td><td>Undo / redo one step</td><td><kbd>Shift</kbd><kbd>Del</kbd></td></tr>
+   <tr><td></td><td><span class="t">Conf.</span> Carry / Overflow</td><td>Clear C / G</td><td><kbd>Shift</kbd><kbd>C</kbd> / <kbd>Shift</kbd><kbd>G</kbd></td></tr>
+   <tr><td></td><td><span class="t">Quit</span> (top p2, slot 6)</td><td>Leave; state is kept</td><td><kbd>On</kbd> breaks out (input lost)</td></tr>
+   <tr><td></td><td>Help / Fields: upper / lower half</td><td>Previous / next page</td><td><kbd>▲</kbd> / <kbd>▼</kbd></td></tr>
+  </table>
+ </div>
+</div>
+
+<div class="cols">
+ <div>
+  <h2>Basics</h2>
+  RPN: digits are read in the current base. Any operation key pushes the number being typed first, so no <kbd>Enter</kbd> is needed before <kbd>+</kbd>. Two-number operations take Y and X and leave the result in X.
+  <div class="ex">Shift H → Hex　　1 F Enter 3 + → X: 22<br>Shift D → Dec, X: 34<br>(Dec, 2's, 8 bits) 100 Enter 30 + → -126, G set<br>7 Enter 2 ÷ → 3, C set　　7 Enter 2 Shift ÷ → 1 (RMD)</div>
+  <h2>Keys only (no touch equivalent)</h2>
+  <table class="k">
+   <tr><td><kbd>0</kbd>–<kbd>9</kbd> <kbd>A</kbd>–<kbd>F</kbd></td><td>Digits of the current base</td></tr>
+   <tr><td><kbd>Enter</kbd></td><td>Push the input; empty input = DUP</td></tr>
+   <tr><td><kbd>Del</kbd></td><td>Backspace; empty input = DROP X</td></tr>
+   <tr><td><kbd>,</kbd></td><td>SWAP X ⇄ Y</td></tr>
+   <tr><td><kbd>Esc</kbd> / <kbd>Shift</kbd><kbd>Esc</kbd></td><td>Clear the input / clear the stack</td></tr>
+   <tr><td><kbd>+</kbd> <kbd>-</kbd> <kbd>×</kbd> <kbd>÷</kbd></td><td>Arithmetic (× low word; ÷ toward 0)</td></tr>
+   <tr><td><kbd>Shift</kbd><kbd>÷</kbd></td><td>RMD remainder (sign of Y)</td></tr>
+   <tr><td><kbd>+/-</kbd></td><td>Minus sign; empty input: negate X; right after EEX: exponent sign</td></tr>
+   <tr><td><kbd>.</kbd> / <kbd>EEX</kbd></td><td>Type a real (for f→32 / f→64 only)</td></tr>
+   <tr><td><kbd>ALPHA</kbd> / <kbd>Shift</kbd><kbd>ALPHA</kbd></td><td>Text, upper / lower (≤ 8, for α→X); same key again: off; <kbd>␣</kbd> = space</td></tr>
+   <tr><td><kbd>Help</kbd></td><td>Built-in manual (or the Views menu → Help / Calculator)</td></tr>
+  </table>
+ </div>
+ <div>
+  <h2>Menus (tap ▶ to open)</h2>
+  <table>
+   <tr><td><b>Top p1</b></td><td><span class="t">Conf. Addr▶ Shift▶ Logic▶ Bits▶ Conv▶</span></td></tr>
+   <tr><td><b>Top p2</b></td><td><span class="t">… Undo Quit</span></td></tr>
+   <tr><td>Shift▶</td><td><span class="t">SL SR RL RR ASR</span> · <span class="t">SLn SRn RLn RRn ASRn</span> · <span class="t">RLC RRC RLCn RRCn LJ</span></td></tr>
+   <tr><td>Logic▶</td><td><span class="t">AND OR XOR NOT</span> · <span class="t">NAND NOR XNOR</span></td></tr>
+   <tr><td>Bits▶</td><td><span class="t">SB CB B? #B MASKL MASKR</span> · <span class="t">S.Ext Z.Ext BSWAP Field Join</span></td></tr>
+   <tr><td>Conv▶</td><td><span class="t">f→32 f→64 32→f 64→f f→16 16→f</span> · <span class="t">Format f→fmt fmt→f Fields</span> · <span class="t">X→G G→X α→X X→α</span></td></tr>
+   <tr><td>Addr▶</td><td><span class="t">Cache TLB VPN PgTbl</span> (word size = address width)</td></tr>
+  </table>
+  <h2>Flags and settings</h2>
+  <table>
+   <tr><td><b style="color:#d22">C</b> carry</td><td>Doesn't fit as unsigned; shifts: bit out; ÷: remainder ≠ 0</td></tr>
+   <tr><td><b style="color:#2a2">G</b> overflow</td><td>Doesn't fit as signed; ×: product too big</td></tr>
+   <tr><td><span class="t">Conf.</span></td><td>Tag · Zero-Pad · Grouping · Carry · Overflow · Mode · Negative (how negatives show)</td></tr>
+   <tr><td>Undo</td><td>One level, again to redo: stack, C/G, word size, mode, base, float format</td></tr>
+  </table>
+  <div class="ex">(Hex, 32 bits) 12345678 BSWAP → 78563412<br>(Hex) E34 Enter 2 Enter 2 Cache → CT E3 · CI 1 · CO 0</div>
+ </div>
+</div>
+
+<h2 style="break-before:page">DEC row: the second reading</h2>
+<p style="margin:2px 0 4px">When the top bit of X is 1, the signed and unsigned values differ, so the DEC row adds the other one in grey at its left. Example: 8-bit word, X = FF, base Hex.</p>
+<div class="figs">
+ <figure style="margin:0"><div class="mock">
+  <div class="mt">Base 16<span>| Size: 8 | 2's | T Z Grp</span></div>
+  <div class="mr"><i class="cur">HEX •</i><em>FF</em></div>
+  <div class="mr dec"><i>DEC</i><u>UNS: 255</u><em>-1</em></div>
+  <div class="mr"><i>OCT</i><em>377</em></div>
+  <div class="mr"><i>BIN</i><em>1111 1111</em></div>
+  <div class="mr stk"><i>X:</i><em>FF</em></div>
+ </div><figcaption><b>2's (or 1's) mode:</b> DEC shows the signed value <span class="t">-1</span>; grey <span class="t">UNS: 255</span> is the unsigned reading. (In 1's mode FF is <span class="t">-0</span>.)</figcaption></figure>
+ <figure style="margin:0"><div class="mock">
+  <div class="mt">Base 16<span>| Size: 8 | UNS | T Z Grp</span></div>
+  <div class="mr"><i class="cur">HEX •</i><em>FF</em></div>
+  <div class="mr dec"><i>DEC</i><u>2's: -1</u><em>255</em></div>
+  <div class="mr"><i>OCT</i><em>377</em></div>
+  <div class="mr"><i>BIN</i><em>1111 1111</em></div>
+  <div class="mr stk"><i>X:</i><em>FF</em></div>
+ </div><figcaption><b>Unsigned mode:</b> DEC shows <span class="t">255</span>; grey <span class="t">2's: -1</span> is the 2's complement reading.</figcaption></figure>
+</div>
+<p style="margin:5px 0 0" class="dim">Same bits in both: only the reading differs. With the top bit 0 (e.g. 7F = 127) the readings agree and no grey text is shown. Shift 0 / 1 / 2 or a tap on the mode switches between them.</p>
+<h2>Help and Fields viewers</h2>
+<div class="cols" style="gap:0 16px">
+ <table>
+  <tr><th colspan="2">Help: topic index</th></tr>
+  <tr><td><kbd>▲</kbd> <kbd>▼</kbd></td><td>Select a topic</td></tr>
+  <tr><td><kbd>Enter</kbd> / <kbd>▶</kbd> / tap / Open</td><td>Open the topic</td></tr>
+  <tr><td><kbd>Esc</kbd> / <kbd>Help</kbd> / Done</td><td>Close Help</td></tr>
+  <tr><th colspan="2">Fields page (Conv▶ p2)</th></tr>
+  <tr><td><kbd>▲</kbd> <kbd>◀</kbd> / <kbd>▼</kbd> <kbd>▶</kbd></td><td>Previous / next page (also PgUp / PgDn, tap upper / lower half)</td></tr>
+  <tr><td><kbd>Esc</kbd> <kbd>Enter</kbd> <kbd>Del</kbd> <kbd>Menu</kbd> <kbd>Help</kbd> / Done</td><td>Close</td></tr>
+ </table>
+ <table>
+  <tr><th colspan="2">Help: inside a topic</th></tr>
+  <tr><td><kbd>▲</kbd> <kbd>▼</kbd> / PgUp PgDn</td><td>Previous / next page</td></tr>
+  <tr><td><kbd>◀</kbd> <kbd>▶</kbd> / Prev Next</td><td>Previous / next topic</td></tr>
+  <tr><td><kbd>Enter</kbd></td><td>Next page; on the last page, next topic</td></tr>
+  <tr><td>Tap upper / lower half</td><td>Previous page / next page (or next topic)</td></tr>
+  <tr><td><kbd>Menu</kbd> / <kbd>Esc</kbd> / Index</td><td>Back to the index</td></tr>
+  <tr><td><kbd>Help</kbd> / Done</td><td>Close Help</td></tr>
+ </table>
+</div>
+<div class="foot">Base16C V1.1 · Home / Apps / CAS do nothing inside the app · press Help for the full manual</div>
+</body></html>

@@ -621,16 +621,15 @@ Useful for recovering from a wrong logic operation, high bits truncated by a sma
 | ↑ / ↓ | Switch menu group |
 | Esc | Clear input / return to top-level menu |
 | Menu | Return to the top level of the soft menu (input line kept) |
-| Help | Open the built-in manual (see [Help](#help-and-info)) |
+| Help | Open the built-in manual (see [Help](#help)) |
 | Quit (menu page 2, F6) | Leave the app |
 | Home / Apps / CAS | Nothing (use Quit) |
 | On | System break: leaves the app at once (stack and settings kept) |
 | Tap a panel row | Switch base |
 
-### Help and Info
+### Help
 
 - **Help** opens a built-in manual with 17 topics, from Quick start to Messages. The index lists them: **↑ / ↓** select, **Enter** or a tap opens one. Inside a topic, **↑ / ↓** (or PgUp / PgDn) change the page, **← / →** go to the previous / next topic, **Menu** returns to the index, and **Esc** goes back to the index and then closes the manual. **Help** or **Done** closes it from anywhere. A tap on the lower half of the text shows the next page.
-- The app note (a one-page overview with the main keys) is shown by **Info** in the Application Library, after Quit.
 
 ---
 
