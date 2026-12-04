@@ -6,6 +6,7 @@
 
 An **HP-16C-style programmer's calculator** for the HP Prime, running as a full-screen app. It works in RPN, supports word sizes from 1 to 64 bits, and offers unsigned, 1's complement and 2's complement modes. It handles shifts/rotates, bitwise logic, multiply/divide/remainder, sign/zero extension and byte swapping, IEEE-754 and custom floating-point formats (with denormals and a field breakdown), cache and virtual-memory address splitting, Gray code and ASCII conversion. It covers the number-crunching in a CS:APP-style computer systems course.
 
+Quick Reference: [PDF](docs/Base16C-QuickRef-EN.pdf) · [HTML](docs/quickref-en.html)
 
 ---
 
