@@ -16,6 +16,23 @@ EXPORT BNc:=0;
 // Out-of-range flag G (HP-16C flag 5).
 EXPORT BNo:=0;
 EXPORT BNstk:={};
+// Custom float format for Format / f→fmt / fmt→f: exponent bits k, fraction
+// bits n (CS:APP's 8-bit example by default: 1 + 4 + 3).
+EXPORT BNfe:=4;
+EXPORT BNfm:=3;
+// Format {k, n} of the last float conversion (Fields reads X in it); {} = Format's.
+zFF:={};
+// A detail screen Fields asked for, {title, lines}; zMAIN shows it ({} = none).
+zSV:={};
+// Flag notice: zNC / zNG 1 when the last key turned C / G on; shown once in
+// the status bar (Carry red, Overflow green). zNQ 1 keeps it quiet for that
+// key (Undo and Conf. change flags without an operation).
+zNC:=0;
+zNG:=0;
+zNQ:=0;
+// Status-bar tap zones, from the last draw: {x Size starts, x mode starts,
+// x mode ends}; {} while a message or notice covers the word state.
+zTZ:={};
 
 zCmd:="";
 // Letter entry: zAL 0 off, 1 ALPHA (upper), 2 alpha (lower); zTX 1 while the
@@ -41,24 +58,30 @@ zU:={};
 // Menu pages. Item = {label, code}. A label ending in ▶ opens a folder (as in CSTMenu).
 // No Back items (removed 2026-11-28): Menu, or Esc with an empty entry line, returns to the top.
 // No base items (removed 2026-11-27): Shift B/O/D/H or a panel tap. RMD is on Shift ÷ only.
-// code < 0: go to page -code. 1 Conf, 2 Enter (Enter key only), 3 UNDO, 4 W.SZE (word size from X), 5 Quit,
+// code < 0: go to page -code. 1 Conf, 2 Enter (Enter key only), 3 Undo, 4 W.SZE (word size from X), 5 Quit,
 // 90/91/92 sign mode UNS/1's/2's (Shift 0/1/2), 102/108/110/116 base (Shift B/O/D/H, or tapping a panel row; no menu item), 21-27 shift op (x), 31-37 shift op n times (y, n),
 // 61/62 + -, 63 negate, 64/65/66 × ÷ RMD,
 // 41-43 AND/OR/XOR, 44 NOT, 45-47 NAND/NOR/XNOR, 51 LJ, 52 B?,
 // 53/54 MASKL/MASKR (n in X), 55 #B (count of 1 bits), 56/57 SB/CB (set/clear bit n of Y),
 // 71/72 IEEE-754 single/double encode, 73/74 decode X, 81/82 binary<->Gray,
-// 83 show X as ASCII text, 84 text -> word.
+// 83 show X as ASCII text, 84 text -> word,
+// 78/79 half encode/decode, 75 Format (k in Y, n in X), 76/77 custom encode/decode, 85 Fields,
+// 58/59 S.Ext/Z.Ext (n in X), 60 BSWAP, 67 Field (value, lo, len), 97 Join (high, low, n),
+// 93 CACHE (addr, s, b), 94 TLB (VA, index bits, p), 95 VPN (VA, p), 96 PT (VA, levels, bits, p).
 zPG:={
- {"", {{"Conf.",1},{"W.SZE",4},{"Shift▶",-2},{"Logic▶",-3},{"Bits▶",-4},{"Conv▶",-5},
-       {"UNDO",3},{"",0},{"",0},{"",0},{"",0},{"Quit",5}}},
+ {"", {{"Conf.",1},{"Addr▶",-6},{"Shift▶",-2},{"Logic▶",-3},{"Bits▶",-4},{"Conv▶",-5},
+       {"",0},{"",0},{"",0},{"",0},{"Undo",3},{"Quit",5}}},
  {"Shift", {{"SL",21},{"SR",22},{"RL",24},{"RR",25},{"ASR",23},{"",0},
                  {"SLn",31},{"SRn",32},{"RLn",34},{"RRn",35},{"ASRn",33},{"",0},
                  {"RLC",26},{"RRC",27},{"RLCn",36},{"RRCn",37},{"LJ",51},{"",0}}},
  {"Logic", {{"AND",41},{"OR",42},{"XOR",43},{"NOT",44},{"",0},{"",0},
                  {"NAND",45},{"NOR",46},{"XNOR",47},{"",0},{"",0},{"",0}}},
- {"Bits", {{"SB",56},{"CB",57},{"B?",52},{"#B",55},{"MASKL",53},{"MASKR",54}}},
- {"Conv", {{"f→32",71},{"f→64",72},{"32→f",73},{"64→f",74},{"",0},{"",0},
-                 {"X→G",81},{"G→X",82},{"α→X",84},{"X→α",83},{"",0},{"",0}}}
+ {"Bits", {{"SB",56},{"CB",57},{"B?",52},{"#B",55},{"MASKL",53},{"MASKR",54},
+                 {"S.Ext",58},{"Z.Ext",59},{"BSWAP",60},{"Field",67},{"Join",97},{"",0}}},
+ {"Conv", {{"f→32",71},{"f→64",72},{"32→f",73},{"64→f",74},{"f→16",78},{"16→f",79},
+                 {"Format",75},{"f→fmt",76},{"fmt→f",77},{"Fields",85},{"",0},{"",0},
+                 {"X→G",81},{"G→X",82},{"α→X",84},{"X→α",83},{"",0},{"",0}}},
+ {"Addr", {{"Cache",93},{"TLB",94},{"VPN",95},{"PgTbl",96},{"",0},{"",0}}}
 };
 
 // ---------------- word engine (copy of BaseN.hpprgm, Bt* -> BN*) ----------------
@@ -541,69 +564,68 @@ END;
 
 // ---------------- IEEE-754 (ported from IEEE754.hpprgm) ----------------
 
-// Encode real x as an IEEE-754 word {h, l}: eb exponent bits, nb fraction
-// bits (8/23 single, 11/52 double). Round to nearest, ties to even.
-// Overflow gives signed infinity; underflow gives signed zero (no subnormals).
+// Encode real x as an IEEE-754 style word {h, l}: eb exponent bits, nb
+// fraction bits (5/10 half, 8/23 single, 11/52 double, or Format's k/n).
+// Round to nearest, ties to even. Too large: signed infinity. Below the
+// normal range: denormalized (exponent field 0), down to signed zero.
 zF(x, eb, nb)
 BEGIN
-  LOCAL s, ex, m, i, k, h, l, mx;
+  LOCAL s, ex, m, j, bs, mx, v;
   LOCAL mb := {};
   s := 0;
   IF x < 0 THEN s := 1; x := -x; END;
-  mx := 2^eb - 1;
+  bs := 2^(eb-1) - 1; mx := 2^eb - 1;
   ex := 0;
   IF x <> 0 THEN
     ex := IP(LOG(x)/LOG(2));
     m := x/2^ex;
     WHILE m >= 2 DO m := m/2; ex := ex+1; END;
     WHILE m < 1 DO m := m*2; ex := ex-1; END;
-    m := m - 1;
-    FOR i FROM 1 TO nb+1 DO
+    IF ex < 1-bs THEN
+      // Denormalized: x = 0.f × 2^(1-bias).
+      m := x/2^(1-bs); ex := 0;
+    ELSE
+      m := m - 1; ex := ex + bs;
+    END;
+    // nb fraction bits plus a guard bit; what is left in m is the sticky part.
+    FOR j FROM 1 TO nb+1 DO
       m := m*2;
-      IF m >= 1 THEN mb(i) := 1; m := m-1; ELSE mb(i) := 0; END;
+      IF m >= 1 THEN mb(j) := 1; m := m-1; ELSE mb(j) := 0; END;
     END;
     IF mb(nb+1) == 1 AND (m > 0 OR mb(nb) == 1) THEN
-      i := nb;
-      WHILE i >= 1 DO
-        IF mb(i) == 1 THEN mb(i) := 0; i := i-1; ELSE BREAK; END;
+      j := nb;
+      WHILE j >= 1 DO
+        IF mb(j) == 1 THEN mb(j) := 0; j := j-1; ELSE BREAK; END;
       END;
-      IF i >= 1 THEN mb(i) := 1; ELSE ex := ex+1; END;
+      // A carry out of the fraction raises the exponent (a denormal becomes
+      // the smallest normal this way).
+      IF j >= 1 THEN mb(j) := 1; ELSE ex := ex+1; END;
     END;
-    ex := ex + 2^(eb-1) - 1;
     IF ex >= mx THEN ex := mx; mb := {}; END;
-    IF ex <= 0 THEN ex := 0; mb := {}; END;
   END;
-  h := 0; l := 0;
-  FOR i FROM 1 TO MIN(SIZE(mb), nb) DO
-    IF mb(i) == 1 THEN
-      k := nb - i;
-      IF k >= 32 THEN h := h + 2^(k-32); ELSE l := l + 2^k; END;
-    END;
+  v := {0, 0};
+  FOR j FROM 1 TO MIN(SIZE(mb), nb) DO
+    IF mb(j) == 1 THEN v := zSB(v, nb-j, 1); END;
   END;
-  IF nb >= 32 THEN
-    h := h + ex*2^(nb-32) + s*2^(eb+nb-32);
-  ELSE
-    l := l + ex*2^nb + s*2^(eb+nb);
+  FOR j FROM 0 TO eb-1 DO
+    IF (IP(ex/2^j) MOD 2) == 1 THEN v := zSB(v, nb+j, 1); END;
   END;
-  RETURN {h, l};
+  IF s THEN v := zSB(v, eb+nb, 1); END;
+  RETURN v;
 END;
 
-// Decode the low 32 bits (eb=8, nb=23) or all 64 bits (11, 52) of word v as
-// an IEEE-754 value. Returns the text the stack shows for it, e.g. "0.1 f32".
+// Decode the low 1+eb+nb bits of word v as a float with eb exponent and nb
+// fraction bits. Returns the text the stack shows for it, e.g. "0.1 f32".
 zFD(v, eb, nb)
 BEGIN
-  LOCAL s, ex, f, h, l, r, t, bs;
+  LOCAL s, ex, f, r, t, bs, j;
   bs := 2^(eb-1) - 1;
-  h := v(1); l := v(2);
-  IF nb >= 32 THEN
-    s := IP(h/2^31);
-    ex := IP(h/2^(nb-32)) MOD 2^eb;
-    f := (h MOD 2^(nb-32))/2^(nb-32) + l/2^nb;
-  ELSE
-    s := IP(l/2^31);
-    ex := IP(l/2^nb) MOD 2^eb;
-    f := (l MOD 2^nb)/2^nb;
-  END;
+  s := zGB(v, eb+nb);
+  ex := 0;
+  FOR j FROM eb-1 DOWNTO 0 DO ex := ex*2 + zGB(v, nb+j); END;
+  // f = 0.b(nb-1)...b0, built from the lowest bit up.
+  f := 0;
+  FOR j FROM 0 TO nb-1 DO f := (f + zGB(v, j))/2; END;
   t := "";
   CASE
     IF ex == 2^eb - 1 AND f == 0 THEN t := IFTE(s, "-inf", "+inf"); END;
@@ -668,10 +690,10 @@ END;
 
 // ---------------- stack ----------------
 
-// Snapshot of the state UNDO restores.
+// Snapshot of the state Undo restores.
 zSN()
 BEGIN
-  RETURN {BNstk, BNc, BNo, BNw, BNm, BNb};
+  RETURN {BNstk, BNc, BNo, BNw, BNm, BNb, BNfe, BNfm};
 END;
 
 // 1 if snapshot t equals the current state.
@@ -679,6 +701,7 @@ zSQ(t)
 BEGIN
   LOCAL j, a, b, k;
   IF t(2) <> BNc OR t(3) <> BNo OR t(4) <> BNw OR t(5) <> BNm OR t(6) <> BNb THEN RETURN 0; END;
+  IF t(7) <> BNfe OR t(8) <> BNfm THEN RETURN 0; END;
   a := t(1);
   IF SIZE(a) <> SIZE(BNstk) THEN RETURN 0; END;
   FOR j FROM 1 TO SIZE(a) DO
@@ -692,14 +715,16 @@ BEGIN
   RETURN 1;
 END;
 
-// UNDO: back to the undo point. zMAIN then keeps the state it replaced as
-// the new undo point, so UNDO again redoes (HP-48 style). The entry line
+// Undo: back to the undo point. zMAIN then keeps the state it replaced as
+// the new undo point, so Undo again redoes (HP-48 style). The entry line
 // is left alone.
 zUN()
 BEGIN
-  IF SIZE(zU) < 6 THEN zMsg := "Nothing to undo"; RETURN; END;
+  zNQ := 1;
+  IF SIZE(zU) < 8 THEN zMsg := "Nothing to undo"; RETURN; END;
   BNstk := zU(1); BNc := zU(2); BNo := zU(3);
   BNw := zU(4); BNm := zU(5); BNb := zU(6);
+  BNfe := zU(7); BNfm := zU(8);
 END;
 
 zX(k)
@@ -771,21 +796,240 @@ BEGIN
   RETURN r;
 END;
 
-// The real n held in X, or -1 if it is not a small non-negative count.
-zCNT()
+// The count n held in stack level k, or -1 if it is not 0-64.
+zCN(k)
 BEGIN
-  LOCAL v := zX(1);
+  LOCAL v := zX(k);
   IF v(1) <> 0 OR v(2) > 64 THEN RETURN -1; END;
   RETURN v(2);
 END;
 
+// The count n held in X, or -1 if it is not 0-64.
+zCNT()
+BEGIN
+  RETURN zCN(1);
+END;
+
+// Set the word size to k (1-64); every stack value is cut to it.
+zWSZ(k)
+BEGIN
+  LOCAL c;
+  BNw := k;
+  FOR c FROM 1 TO SIZE(BNstk) DO
+    BNstk(c) := zMK(BNstk(c,1), BNstk(c,2));
+  END;
+END;
+
+// Tap on "T Z Grp" in the status bar: Tag, Zero-Pad and Grouping only
+// (the same three check boxes as in Conf.).
+zDSP()
+BEGIN
+  LOCAL p, z, g;
+  p := (BNp == 1); z := (BNz == 1); g := (BNg == 1);
+  IF INPUT({{p, 1, {40, 8, 0}}, {z, 1, {40, 8, 1}}, {g, 1, {40, 8, 2}}},
+           "Display",
+           {"Tag", "Zero-Pad", "Grouping"},
+           {"Prefix 0b / 0o / 0x, e.g. 0xFF",
+            "Pad to the word size with leading zeros",
+            "Space digits out: 00 00 00 15, 0000 0101"}) THEN
+    BNp := IFTE(p == 1, 1, 0);
+    BNz := IFTE(z == 1, 1, 0);
+    BNg := IFTE(g == 1, 1, 0);
+  END;
+END;
+
+// Tap on Size in the status bar: pick 8 / 16 / 32 / 64, or type any 1-64.
+// The number is always decimal (W.SZE reads X in the current base).
+zWSD()
+BEGIN
+  LOCAL c, v, ls;
+  ls := {8, 16, 32, 64};
+  c := POS(ls, BNw);
+  IF c == 0 THEN c := 5; END;
+  IF NOT CHOOSE(c, "Word size", {"8 bits", "16 bits", "32 bits", "64 bits", "Other..."}) THEN RETURN; END;
+  IF c <= 4 THEN zWSZ(ls(c)); RETURN; END;
+  v := BNw;
+  IF NOT INPUT({{v, [0]}}, "Word size", {"Bits"}, {"1 to 64, in decimal"}) THEN RETURN; END;
+  IF v <> IP(v) OR v < 1 OR v > 64 THEN zMsg := "Word size must be 1-64"; RETURN; END;
+  zWSZ(v);
+END;
+
+// ---------------- bit fields ----------------
+
+zAND(a, b)
+BEGIN
+  RETURN {zL32(a(1), b(1), 1), zL32(a(2), b(2), 1)};
+END;
+
+zOR(a, b)
+BEGIN
+  RETURN {zL32(a(1), b(1), 2), zL32(a(2), b(2), 2)};
+END;
+
+// The n-bit field of v starting at bit s, shifted down to bit 0 (C untouched).
+zFX(v, s, n)
+BEGIN
+  LOCAL j, w;
+  w := v;
+  FOR j FROM 1 TO s DO w := zHR(w); END;
+  RETURN zAND(w, zMR(n));
+END;
+
+// v with its bytes in reverse order (word size a multiple of 8).
+zBSW(v)
+BEGIN
+  LOCAL nb, j, b, x, r;
+  nb := BNw/8; r := {0, 0};
+  FOR j FROM 0 TO nb-1 DO
+    IF j < 4 THEN x := v(2); ELSE x := v(1); END;
+    b := IP(x/256^(j MOD 4)) MOD 256;
+    // Byte j moves to byte nb-1-j.
+    x := nb-1-j;
+    IF x < 4 THEN r(2) := r(2) + b*256^x; ELSE r(1) := r(1) + b*256^(x-4); END;
+  END;
+  RETURN r;
+END;
+
+// Push v with a field name ("CT:"); the stack shows the name, then the value
+// in the current base. Any op that rewrites the level drops the name.
+zPSL(v, lb)
+BEGIN
+  zPSH({v(1), v(2), lb});
+END;
+
+// ---------------- float formats and Fields ----------------
+
+// {exponent bits, fraction bits} for a Conv action code.
+zFM(a)
+BEGIN
+  IF a == 71 OR a == 73 THEN RETURN {8, 23}; END;
+  IF a == 72 OR a == 74 THEN RETURN {11, 52}; END;
+  IF a == 78 OR a == 79 THEN RETURN {5, 10}; END;
+  RETURN {BNfe, BNfm};
+END;
+
+// A k-bit pattern as hex digits, grouped by 2 when Grouping is on.
+zFH(v, k)
+BEGIN
+  LOCAL s, n;
+  n := CEILING(k/4);
+  IF n > 8 THEN s := zHX(v(1), n-8) + zHX(v(2), 8); ELSE s := zHX(v(2), n); END;
+  IF BNg == 1 THEN s := " " + zGP(s, 16); END;
+  RETURN s;
+END;
+
+// s in groups of 4 characters from the left ("1001 1001 1").
+zG4(s)
+BEGIN
+  LOCAL r, j;
+  r := "";
+  FOR j FROM 1 TO DIM(s) STEP 4 DO
+    IF DIM(r) > 0 THEN r := r + " "; END;
+    r := r + MID(s, j, 4);
+  END;
+  RETURN r;
+END;
+
+// n × 2^p (n >= 0 an exact integer) as exact text: 240, 13/16, or 3×2^-20.
+zFR(n, p)
+BEGIN
+  IF n == 0 THEN RETURN "0"; END;
+  WHILE p < 0 AND (n MOD 2) == 0 DO n := n/2; p := p+1; END;
+  IF p >= 0 THEN
+    IF n*2^p < 10^12 THEN RETURN STRING(n*2^p, 1); END;
+  ELSE
+    IF 2^(-p) < 10^12 THEN RETURN STRING(n, 1) + "/" + STRING(2^(-p), 1); END;
+  END;
+  RETURN STRING(n, 1) + "×2^" + STRING(p, 1);
+END;
+
+// n × 2^p for a format with nb fraction bits: exact (zFR) while n is exact
+// (nb <= 36), with the decimal value after it when that is not plain.
+zFV(n, p, nb)
+BEGIN
+  LOCAL t;
+  IF nb > 36 THEN RETURN "≈ " + STRING(n*2^p, 1); END;
+  t := zFR(n, p);
+  IF zHAS(t, "/") OR zHAS(t, "×") THEN t := t + " ≈ " + STRING(n*2^p, 1); END;
+  RETURN t;
+END;
+
+// Fields: word v read as a float with eb exponent and nb fraction bits, as help
+// lines for zSHOW: the fields, E, M and the value (CS:APP's table row), then
+// the limits of the format.
+zFI(v, eb, nb)
+BEGIN
+  LOCAL bs, sg, ex, es, fs, fz, j, b;
+  LOCAL ls, kd, ee, ld, t, f, fi, sn;
+  bs := 2^(eb-1) - 1;
+  sg := zGB(v, eb+nb);
+  sn := IFTE(sg, "-", "");
+  ex := 0; es := "";
+  FOR j FROM eb-1 DOWNTO 0 DO
+    b := zGB(v, nb+j); ex := ex*2 + b; es := es + MID("01", b+1, 1);
+  END;
+  fs := ""; fz := 1;
+  FOR j FROM nb-1 DOWNTO 0 DO
+    b := zGB(v, j); fs := fs + MID("01", b+1, 1);
+    IF b THEN fz := 0; END;
+  END;
+  ls := {"Format|1 + " + STRING(eb,1) + " + " + STRING(nb,1) + " bits, bias " + STRING(bs,1),
+         "*Fields  s | exp | frac",
+         "~" + STRING(sg,1) + " | " + zG4(es) + " | " + zG4(fs),
+         "s|" + STRING(sg,1) + IFTE(sg, "  (negative)", "  (positive)"),
+         "exp|" + es + " = " + STRING(ex,1)};
+  CASE
+    IF ex == 2^eb - 1 THEN kd := IFTE(fz, "infinity", "NaN"); END;
+    IF ex == 0 THEN kd := IFTE(fz, "zero", "denormalized"); END;
+    DEFAULT kd := "normalized";
+  END;
+  ls(0) := "Kind|" + kd;
+  IF ex == 2^eb - 1 THEN
+    ls(0) := "V|" + IFTE(fz, IFTE(sg, "-inf", "+inf"), "NaN");
+  ELSE
+    ld := IFTE(ex == 0, 0, 1);
+    ee := IFTE(ex == 0, 1 - bs, ex - bs);
+    IF ex == 0 THEN
+      ls(0) := "E|1 - bias = " + STRING(ee,1);
+    ELSE
+      ls(0) := "E|e - bias = " + STRING(ex,1) + " - " + STRING(bs,1) + " = " + STRING(ee,1);
+    END;
+    t := fs;
+    WHILE DIM(t) > 1 AND RIGHT(t, 1) == "0" DO t := LEFT(t, DIM(t)-1); END;
+    ls(0) := "M|" + STRING(ld,1) + "." + zG4(t) + " (binary)";
+    // f = 0.frac, from the lowest bit up.
+    f := 0;
+    FOR j FROM DIM(fs) DOWNTO 1 DO f := (f + (MID(fs, j, 1) == "1"))/2; END;
+    IF nb <= 36 THEN
+      fi := 0;
+      FOR j FROM 1 TO DIM(fs) DO fi := fi*2 + (MID(fs, j, 1) == "1"); END;
+      fi := fi + ld*2^nb;
+      ls(0) := "|= " + zFR(fi, -nb);
+      ls(0) := "V|(-1)^s × M × 2^E = " + sn + zFR(fi, ee-nb);
+      IF fi <> 0 THEN ls(0) := "|= " + STRING(IFTE(sg, -1, 1)*(ld + f)*2^ee, 1); END;
+    ELSE
+      ls(0) := "V|(-1)^s × M × 2^E";
+      ls(0) := "|≈ " + STRING(IFTE(sg, -1, 1)*(ld + f)*2^ee, 1);
+    END;
+  END;
+  ls(0) := "*This format";
+  ls(0) := "Min denorm|" + zFV(1, 1-bs-nb, nb);
+  ls(0) := "Max denorm|" + zFV(2^nb-1, 1-bs-nb, nb);
+  ls(0) := "Min normal|" + zFV(1, 1-bs, nb);
+  ls(0) := "Max normal|" + zFV(2^(nb+1)-1, bs-nb, nb);
+  ls(0) := "1.0|exp = bias, frac = 0";
+  ls(0) := "Up / Down page, Esc closes.";
+  RETURN ls;
+END;
+
 zDO(a)
 BEGIN
-  LOCAL n, t, v, k, c, op, s;
+  LOCAL n, t, v, k, c, op, s, f;
+  LOCAL j, lb;
   IF a == 0 THEN RETURN; END;
   IF a < 0 THEN zPI := -a; zPP := 1; RETURN; END;
   IF a == 3 THEN zUN(); RETURN; END;
-  // Quit: the only way out of the app (Home, Apps, View, CAS are ignored).
+  // Quit: the only way out of the app (Home, Apps, CAS are ignored).
   IF a == 5 THEN zEX := 1; RETURN; END;
   // IEEE encode: the real being typed (pushed), else X (replaced).
   // Text -> word: the text typed on the entry line with ALPHA; with no
@@ -804,8 +1048,9 @@ BEGIN
     END;
     RETURN;
   END;
-  IF a == 71 OR a == 72 THEN
-    k := IFTE(a == 71, 32, 64);
+  IF a == 71 OR a == 72 OR a == 76 OR a == 78 THEN
+    f := zFM(a);
+    k := 1 + f(1) + f(2);
     IF DIM(zCmd) > 0 THEN
       IF zRE() THEN
         IFERR v := EXPR(zCmd); THEN zMsg := "Bad number"; RETURN; END;
@@ -822,14 +1067,10 @@ BEGIN
     IF BNw < k THEN BNw := k; END;
     // The result carries a display tag, its bit pattern as full-width hex
     // ("0x3FC00000"), whatever the current base; the base itself is not changed.
-    IF a == 71 THEN
-      v := zF(v, 8, 23); s := zHX(v(2), 8);
-    ELSE
-      v := zF(v, 11, 52); s := zHX(v(1), 8) + zHX(v(2), 8);
-    END;
     // Grouped as zPX does it: "0x " + pairs (0x 3F C0 00 00).
-    IF BNg == 1 THEN s := " " + zGP(s, 16); END;
-    BNstk(1) := {v(1), v(2), "0x" + s};
+    v := zF(v, f(1), f(2));
+    BNstk(1) := {v(1), v(2), "0x" + zFH(v, k)};
+    zFF := f;
     RETURN;
   END;
   t := (zCmd <> "");
@@ -840,12 +1081,20 @@ BEGIN
     IF (NOT t) AND SIZE(BNstk) > 0 THEN zPSH(zX(1)); END;
     RETURN;
   END;
-  IF a == 1 THEN zSET(); RETURN; END;
+  IF a == 1 THEN zNQ := 1; zSET(); RETURN; END;
   IF a > 100 THEN BNb := a - 100; RETURN; END;
   IF a >= 90 AND a <= 92 THEN BNm := a - 90; RETURN; END;
+  // Status-bar taps: 98 Size (dialog), 99 next sign mode (UNS → 1's → 2's).
+  IF a == 98 THEN zWSD(); RETURN; END;
+  // 88: tap on T Z Grp: the display options dialog.
+  IF a == 88 THEN zDSP(); RETURN; END;
+  IF a == 99 THEN BNm := IFTE(BNm >= 2 OR BNm < 0, 0, BNm + 1); RETURN; END;
   n := SIZE(BNstk);
   k := (a >= 31 AND a <= 43) OR (a >= 45 AND a <= 47) OR a == 52 OR a == 56 OR a == 57 OR (a >= 61 AND a <= 62) OR (a >= 64 AND a <= 66);
+  k := k OR a == 58 OR a == 59 OR a == 75 OR a == 95;
   IF k AND n < 2 THEN zMsg := "Too few arguments"; RETURN; END;
+  k := a == 67 OR a == 93 OR a == 94 OR a == 97;
+  IF (k AND n < 3) OR (a == 96 AND n < 4) THEN zMsg := "Too few arguments"; RETURN; END;
   IF n < 1 THEN zMsg := "Too few arguments"; RETURN; END;
   CASE
     IF a >= 21 AND a <= 27 THEN BNstk(1) := zSH(zX(1), a-20); END;
@@ -922,8 +1171,86 @@ BEGIN
     END;
     // Decode tags X in place: same bits, shown as the real value. Any op
     // that rewrites X drops the tag (entries are {h, l} or {h, l, text}).
-    IF a == 73 THEN v := zX(1); BNstk(1) := {v(1), v(2), zFD(v, 8, 23)}; END;
-    IF a == 74 THEN v := zX(1); BNstk(1) := {v(1), v(2), zFD(v, 11, 52)}; END;
+    IF a == 73 OR a == 74 OR a == 77 OR a == 79 THEN
+      f := zFM(a); v := zX(1);
+      BNstk(1) := {v(1), v(2), zFD(v, f(1), f(2))};
+      zFF := f;
+    END;
+    // Format: Y = exponent bits k, X = fraction bits n of the custom format.
+    IF a == 75 THEN
+      c := zCN(2); k := zCN(1);
+      IF c < 2 OR c > 11 OR k < 1 OR k > 52 OR c+k > 63 THEN zMsg := "k 2-11, n 1-52, 1+k+n ≤ 64"; RETURN; END;
+      zPOP(); zPOP();
+      BNfe := c; BNfm := k; zFF := {c, k};
+    END;
+    // Fields: X's fields in the last format used; shown by zMAIN after this key.
+    IF a == 85 THEN
+      f := zFF;
+      IF SIZE(f) <> 2 THEN f := {BNfe, BNfm}; END;
+      zSV := {"Fields · f" + STRING(1+f(1)+f(2),1) + " (k " + STRING(f(1),1) + ", n " + STRING(f(2),1) + ")",
+              zFI(zX(1), f(1), f(2))};
+    END;
+    // S.Ext / Z.Ext: the low n bits of Y (n in X), sign- / zero-extended.
+    IF a == 58 OR a == 59 THEN
+      k := zCNT();
+      IF k < 1 OR k > BNw THEN zMsg := "n in X must be 1-" + STRING(BNw,1); RETURN; END;
+      zPOP();
+      v := zAND(zX(1), zMR(k));
+      IF a == 58 AND zGB(v, k-1) == 1 THEN v := zOR(v, zNOT(zMR(k))); END;
+      BNstk(1) := v;
+    END;
+    IF a == 60 THEN
+      IF (BNw MOD 8) <> 0 THEN zMsg := "Word size must be a multiple of 8"; RETURN; END;
+      BNstk(1) := zBSW(zX(1));
+    END;
+    // Field: Z = value, Y = lowest bit, X = length.
+    IF a == 67 THEN
+      c := zCN(2); k := zCN(1);
+      IF c < 0 OR k < 1 OR c+k > BNw THEN zMsg := "Fields exceed the word size"; RETURN; END;
+      v := zFX(zX(3), c, k);
+      zPOP(); zPOP();
+      BNstk(1) := v;
+    END;
+    // Join: Z = high, Y = low, X = n: (high << n) OR the low n bits of Y.
+    IF a == 97 THEN
+      k := zCNT();
+      IF k < 0 OR k > BNw THEN zMsg := "n in X must be 0-" + STRING(BNw,1); RETURN; END;
+      c := BNc; v := zSHN(zX(3), k, 1); BNc := c;
+      v := zOR(v, zAND(zX(2), zMR(k)));
+      zPOP(); zPOP();
+      BNstk(1) := v;
+    END;
+    // CACHE: Z = address, Y = s, X = b -> CT, CI, CO.
+    // TLB: Z = VA, Y = TLB index bits, X = p -> TLBT, TLBI, VPO.
+    IF a == 93 OR a == 94 THEN
+      c := zCN(2); k := zCN(1);
+      IF c < 0 OR k < 0 OR c+k > BNw THEN zMsg := "Fields exceed the word size"; RETURN; END;
+      IF a == 93 THEN lb := {"CT:", "CI:", "CO:"}; ELSE lb := {"TLBT:", "TLBI:", "VPO:"}; END;
+      v := zX(3);
+      zPOP(); zPOP(); zPOP();
+      zPSL(zFX(v, c+k, BNw-c-k), lb(1));
+      zPSL(zFX(v, k, c), lb(2));
+      zPSL(zFX(v, 0, k), lb(3));
+    END;
+    // VPN: Y = VA, X = p -> VPN, VPO.
+    IF a == 95 THEN
+      k := zCNT();
+      IF k < 0 OR k > BNw THEN zMsg := "Fields exceed the word size"; RETURN; END;
+      v := zX(2);
+      zPOP(); zPOP();
+      zPSL(zFX(v, k, BNw-k), "VPN:");
+      zPSL(zFX(v, 0, k), "VPO:");
+    END;
+    // PT: T = VA, Z = levels, Y = bits per level, X = p -> VPN1 ... VPNk, VPO.
+    IF a == 96 THEN
+      op := zCN(3); c := zCN(2); k := zCN(1);
+      IF op < 1 OR op > 8 THEN zMsg := "Levels in Z must be 1-8"; RETURN; END;
+      IF c < 1 OR k < 0 OR op*c+k > BNw THEN zMsg := "Fields exceed the word size"; RETURN; END;
+      v := zX(4);
+      zPOP(); zPOP(); zPOP(); zPOP();
+      FOR j FROM 1 TO op DO zPSL(zFX(v, k + (op-j)*c, c), "VPN" + STRING(j,1) + ":"); END;
+      zPSL(zFX(v, 0, k), "VPO:");
+    END;
     IF a == 81 THEN BNstk(1) := zGRY(zX(1)); END;
     IF a == 82 THEN BNstk(1) := zGBN(zX(1)); END;
     // Show X as text: same bits, tagged like 32→f (ops drop the tag).
@@ -932,10 +1259,7 @@ BEGIN
       k := zCNT();
       IF k < 1 THEN zMsg := "Word size in X must be 1-64"; RETURN; END;
       zPOP();
-      BNw := k;
-      FOR c FROM 1 TO SIZE(BNstk) DO
-        BNstk(c) := zMK(BNstk(c,1), BNstk(c,2));
-      END;
+      zWSZ(k);
     END;
   END;
 END;
@@ -997,7 +1321,7 @@ BEGIN
   RETURN rows;
 END;
 
-// Word state: "|Size: 64|2's|T Z Grp|". C and G are not shown here; they sit
+// Word state: "|Size: 64|2's|T Z Grp" (options always listed), no closing bar, flush right. C and G are not shown here; they sit
 // after the X: label of the stack (zDFL).
 zST()
 BEGIN
@@ -1005,11 +1329,9 @@ BEGIN
   LOCAL f, km;
   km := BNm + 1;
   IF km < 1 OR km > 3 THEN km := 3; END;
-  f := "";
-  IF BNp == 1 THEN f := f + " T"; END;
-  IF BNz == 1 THEN f := f + " Z"; END;
-  IF BNg == 1 THEN f := f + " Grp"; END;
-  IF DIM(f) > 0 THEN f := "|" + MID(f, 2) + "|"; ELSE f := "|"; END;
+  // The display options are always listed (zDRAW greys the ones that are
+  // off), so the "T Z Grp" part can always be tapped.
+  f := "|T Z Grp";
   RETURN "|Size: " + STRING(BNw,1) + "|" + ms(km) + f;
 END;
 
@@ -1047,6 +1369,19 @@ BEGIN
   IF BNo == 1 THEN TEXTOUT_P("G", G0, u, y, f, #00C000h); END;
 END;
 
+// X's other decimal reading for the DEC row: unsigned ("UNS: 255") in 1's / 2's,
+// 2's complement ("2's: -1") in Unsigned; "" when the top bit is 0 (they agree).
+zALT(v)
+BEGIN
+  LOCAL m, sg, z, t;
+  IF zGB(v, BNw-1) == 0 THEN RETURN ""; END;
+  m := BNm; sg := BNs; z := BNz;
+  BNm := IFTE(m == 0, 2, 0); BNs := 1; BNz := 0;
+  t := zS(v, 10);
+  BNm := m; BNs := sg; BNz := z;
+  RETURN IFTE(m == 0, "2's: ", "UNS: ") + t;
+END;
+
 // Stack level label: X: Y: Z: T: for 1-4, then 5: 6: ...
 zLV(n)
 BEGIN
@@ -1071,6 +1406,7 @@ BEGIN
   ti := "Base " + STRING(BNb,1);
   IF DIM(zPG(zPI, 1)) > 0 THEN ti := ti + " · " + zPG(zPI, 1); END;
   IF np > 1 THEN ti := ti + " " + STRING(zPP,1) + "/" + STRING(np,1); END;
+  IF zPI == 5 AND zPP == 2 THEN ti := ti + " · k" + STRING(BNfe,1) + " n" + STRING(BNfm,1); END;
   RECT_P(G0, 0, 20, 319, 37, #4F4F4Fh, #4F4F4Fh);
   CASE
     IF zSh THEN TEXTOUT_P("SHIFT", G0, 4, 23, 2, #FFD040h); END;
@@ -1078,15 +1414,35 @@ BEGIN
     IF zAL == 2 THEN TEXTOUT_P("alpha", G0, 4, 23, 2, #FFD040h); END;
     DEFAULT TEXTOUT_P(ti, G0, 4, 23, 2, #FFFFFFh);
   END;
+  zTZ := {};
   IF DIM(zMsg) > 0 THEN
     w := zTW(zMsg, 2);
     TEXTOUT_P(zMsg, G0, 315-w, 23, 2, #FF3030h);
     zMsg := "";
+  ELSE IF zNC OR zNG THEN
+    // Notice: "Carry" (red) and / or "Overflow" (green), right-aligned.
+    x := 315;
+    IF zNG THEN x := x - zTW("Overflow", 2); TEXTOUT_P("Overflow", G0, x, 23, 2, #40E040h); END;
+    IF zNC AND zNG THEN x := x - zTW(" + ", 2); TEXTOUT_P(" + ", G0, x, 23, 2, #FFFFFFh); END;
+    IF zNC THEN x := x - zTW("Carry", 2); TEXTOUT_P("Carry", G0, x, 23, 2, #FF5050h); END;
   ELSE
     // Word state, right-aligned.
     s := zST();
-    TEXTOUT_P(s, G0, 315 - zTW(s, 2), 23, 2, #FFFFFFh);
+    x := 318 - zTW(s, 2);
+    // "|Size: 64|2's|" in white, then T Z Grp: white when on, grey when off.
+    ti := "|Size: " + STRING(BNw,1) + "|" + MID("UNS1's2's", 3*IFTE(BNm < 0 OR BNm > 2, 2, BNm)+1, 3) + "|";
+    TEXTOUT_P(ti, G0, x, 23, 2, #FFFFFFh);
+    w := x + zTW(ti, 2);
+    TEXTOUT_P("T", G0, w, 23, 2, IFTE(BNp == 1, #FFFFFFh, #8C8C8Ch));
+    y := w + zTW("T ", 2);
+    TEXTOUT_P("Z", G0, y, 23, 2, IFTE(BNz == 1, #FFFFFFh, #8C8C8Ch));
+    y := y + zTW("Z ", 2);
+    TEXTOUT_P("Grp", G0, y, 23, 2, IFTE(BNg == 1, #FFFFFFh, #8C8C8Ch));
+    // Tap zones: Size, the mode, the display options (to the right edge).
+    zTZ := {x, x + zTW("|Size: " + STRING(BNw,1) + "|", 2), w, 319};
   END;
+  END;
+  zNC := 0; zNG := 0;
 
   // Nine 20px rows from y=40; the entry line takes the last one.
   rt := 9;
@@ -1126,6 +1482,15 @@ BEGIN
       END;
       w := zTW(ch(k), 2);
       TEXTOUT_P(ch(k), G0, 316-w, y+2, 2, #000000h);
+      // DEC row: the other reading of X in grey (UNS: 255 / 2's: -1) when it differs.
+      IF i == 3 AND SIZE(ch) == 1 THEN
+        s := zALT(xv);
+        IF DIM(s) > 0 THEN
+          f := 2;
+          IF 50 + zTW(s, 2) > 306 - w THEN f := 1; END;
+          IF 50 + zTW(s, f) <= 306 - w THEN TEXTOUT_P(s, G0, 50, y + IFTE(f == 2, 2, 5), f, #909090h); END;
+        END;
+      END;
       r := r + 1;
     END;
   END;
@@ -1137,7 +1502,11 @@ BEGIN
   lv := 1;
   WHILE rt >= r AND lv <= SIZE(BNstk) DO
     s := zS(zX(lv), BNb);
-    IF SIZE(BNstk(lv)) == 3 THEN s := BNstk(lv, 3); END;
+    IF SIZE(BNstk(lv)) == 3 THEN
+      s := BNstk(lv, 3);
+      // A field name ("CT:") goes before the live value in the current base.
+      IF RIGHT(s, 1) == ":" THEN s := s + " " + zS(zX(lv), BNb); END;
+    END;
     // Level 1 carries the C / G flags after its X: label ("X:CG"); the
     // number gets what is left of the row.
     pr := IFTE(lv == 1, zFL(), "");
@@ -1212,12 +1581,16 @@ BEGIN
  {"The screen", {
   "*Status bar",
   "Left: the base and menu page (Base 16 · Shift 2/3); SHIFT, ALPHA or alpha in yellow while active.",
-  "Right: word size, mode (UNS, 1's, 2's), T tag, Z zero-pad, Grp grouping. Messages show here in red until the next key.",
+  "Right: |Size: 64|2's|T Z Grp: word size, mode (UNS, 1's, 2's), then T tag, Z zero-pad, Grp grouping, white when on and grey when off.",
+  "Tap Size: 64 to change the word size, the mode to step to the next one, and T Z Grp to switch Tag, Zero-Pad and Grouping.",
+  "Until the next key the right side shows instead: an error in red, or Carry (red) / Overflow (green) when an operation turned C / G on.",
   "*Panel",
   "X in BCD, HEX, DEC, OCT and BIN. The current base is blue with a dot (OCT •). While typing it follows the input line.",
   "Tap a HEX / DEC / OCT / BIN row to switch to that base.",
+  "When the top bit of X is 1, the DEC row also shows the other reading in grey: UNS: 255 in 1's / 2's mode, 2's: -1 in Unsigned.",
   "*Stack",
   "Levels X: Y: Z: T: then 5: 6: and so on; the depth is unlimited. A red C and green G after X: are the flags.",
+  "Values from Addr▶ carry a field name (CT: 1F); the name goes when the value changes.",
   "*Input line and menu",
   "The number being typed is shown in blue above the menu. The six menu labels are touch keys; a label ending in ▶ opens a submenu."}},
  {"Entering numbers", {
@@ -1239,7 +1612,7 @@ BEGIN
   "Del|empty line: DROP X",
   ", (comma)|SWAP X and Y",
   "Shift Esc|clear the stack and input",
-  "Shift Del|UNDO the last step",
+  "Shift Del|Undo the last step",
   "Two-number operations take Y and X, leave the result in X and drop the stack one level.",
   "*Examples",
   "~(Dec) 12 Enter Enter ×  →  144",
@@ -1251,12 +1624,13 @@ BEGIN
   "Shift D|Dec",
   "Shift H|Hex",
   "Or tap a panel row. The base only changes how numbers are shown and typed; stack values stay the same. A number on the input line is pushed in the old base first.",
-  "*Word size: W.SZE",
-  "Put 1-64 in X, then tap W.SZE (top menu) or press Shift + the key left of +.",
+  "*Word size",
+  "Tap Size: in the status bar and pick 8, 16, 32 or 64 bits, or Other... to type any size from 1 to 64 (always in decimal).",
+  "W.SZE (Shift + the key left of +) takes the size from X instead, read in the current base:",
   "~(Dec) 16 W.SZE  →  16 bits",
   "~(Hex) 40 W.SZE  →  64 bits",
-  "A smaller word cuts the high bits of every stack value; UNDO brings them back.",
-  "*Sign mode (Shift 0 / 1 / 2, or Conf.)",
+  "A smaller word cuts the high bits of every stack value; Undo brings them back.",
+  "*Sign mode (Shift 0 / 1 / 2, a tap on the mode, or Conf.)",
   "Unsigned|8 bits: 0 to 255, FF = 255",
   "1's compl|-127 to 127, FF = -0",
   "2's compl|-128 to 127, FF = -1",
@@ -1276,6 +1650,7 @@ BEGIN
   "C (red)|carry: does not fit as unsigned",
   "G (green)|out of range: does not fit as signed",
   "A set flag shows right after the X: label: X:CG, X:C or X:G.",
+  "When an operation turns a flag on, the status bar says Carry (red) or Overflow (green) until the next key. No dialog: work goes on.",
   "*What sets them",
   "+|C carry; G signed overflow",
   "-|C borrow; G signed overflow",
@@ -1289,7 +1664,7 @@ BEGIN
   "~7F + 01 = 80    C 0, G 1",
   "~FF + 01 = 00    C 1, G 0",
   "~80 + 80 = 00    C 1, G 1",
-  "Set or clear them in Conf. (Carry, Overflow)."}},
+  "Shift C (Units) clears C, Shift G (SIN) clears G. Conf. (Carry, Overflow) sets or clears either."}},
  {"Menus", {
   "Tap a label to run it. Keys move around:",
   "Left / Right|page within a group",
@@ -1297,19 +1672,21 @@ BEGIN
   "Menu|top level, page 1 (input kept)",
   "Esc|top level, when the input is empty",
   "*Top level",
-  "Page 1|Conf. W.SZE Shift▶ Logic▶ Bits▶ Conv▶",
-  "Page 2|UNDO ... Quit (F6)",
+  "Page 1|Conf. Addr▶ Shift▶ Logic▶ Bits▶ Conv▶",
+  "Page 2|... Undo (F5) Quit (F6)",
   "*Groups",
   "Shift▶|1 bit; n bits; through carry",
   "Logic▶|AND OR XOR NOT; NAND NOR XNOR",
-  "Bits▶|SB CB B? #B MASKL MASKR",
-  "Conv▶|IEEE-754; Gray and ASCII",
+  "Bits▶|SB CB B? #B MASKL MASKR; S.Ext Z.Ext BSWAP Field Join",
+  "Conv▶|IEEE-754; any float format (Format, Fields); Gray and ASCII",
+  "Addr▶|Cache TLB VPN PgTbl",
   "▶ opens a submenu, → is a conversion (f→32, X→G)."}},
  {"Shift and rotate", {
   "Page 1|SL SR RL RR ASR (1 bit)",
   "Page 2|SLn SRn RLn RRn ASRn",
   "Page 3|RLC RRC RLCn RRCn LJ",
-  "Shift Left / Right|SL / SR, from any menu",
+  "Plot / View|SL / SR, from any menu (the keys left and right of the pad); Shift Left / Right too",
+  "Shift Plot / View|SLn / SRn: value in Y, count in X",
   "SL / SR|shift, fill with 0; C = bit out",
   "ASR|shift right, keep the sign bit",
   "RL / RR|rotate; the bit out wraps round",
@@ -1335,14 +1712,42 @@ BEGIN
   "*Examples",
   "~(Bin) 10100000 Enter 10 SB  →  1010 0100",
   "~(Hex, 8 bits) B6 Enter 4 MASKL AND  →  B0"}},
- {"Conversions", {
+ {"Bit fields", {
+  "*Bits▶ page 2",
+  "S.Ext|sign-extend the low n bits of Y (n in X)",
+  "Z.Ext|keep the low n bits of Y, clear the rest",
+  "BSWAP|reverse the byte order of X; word size 8, 16, ... 64",
+  "Field|Z value, Y lowest bit, X length: that field, moved down to bit 0",
+  "Join|Z high, Y low, X n: (high << n) OR the low n bits of Y",
+  "No flags change. Counts are typed in the current base.",
+  "*Examples (Hex, 32 bits)",
+  "~F0 Enter 8 S.Ext  →  FFFFFFF0 (movsbl)",
+  "~F0 Enter 8 Z.Ext  →  F0 (movzbl)",
+  "~12345678 Enter 8 Enter 8 Field  →  56",
+  "~12345678 BSWAP  →  78563412",
+  "In 64 bits BSWAP gives an address's bytes in memory order (little-endian): 400526 BSWAP  →  2605400000000000.",
+  "To truncate, make the word smaller (tap Size); a larger word zero-extends."}},
+ {"Floating point", {
   "*Conv▶ page 1: IEEE-754",
   "f→32 / f→64|encode a real as single / double",
+  "f→16|encode as half (k 5, n 10)",
   "32→f / 64→f|show X as a single / double real",
-  "f→32 and f→64 take the real or integer on the input line, or X when it is empty; the word size grows to 32 / 64 if needed. Results show as 0x... or 1.5 f32 until X changes.",
+  "16→f|show X as a half real",
+  "The encoders take the real or integer on the input line, or X when it is empty; the word size grows to fit. Rounding is to nearest even; tiny values become denormalized, huge ones infinity. Results show as 0x... or 1.5 f32 until X changes.",
   "~1.5 f→32  →  0x3FC00000",
   "~0.1 +/- f→64  →  0xBFB999999999999A",
-  "*Conv▶ page 2: Gray and ASCII",
+  "*Conv▶ page 2: any format",
+  "Format|Y = k exponent bits (2-11), X = n fraction bits (1-52); 1 + k + n ≤ 64",
+  "f→fmt|encode in that format",
+  "fmt→f|show X as a real in that format",
+  "Fields|a page on X: s, exp, frac, E, M and the value, then the smallest and largest denormalized and normalized values",
+  "The status bar shows the format on page 2 (k4 n3, the default). The Fields page reads X in the format of the last conversion or Format.",
+  "*Example (Dec): 8 bits, k 4, n 3",
+  "~4 Enter 3 Format",
+  "~0.8125 f→fmt  →  0x35",
+  "~Fields  →  0 | 0110 | 101, E = -1, M = 13/8, V = 13/16"}},
+ {"Gray and ASCII", {
+  "*Conv▶ page 3",
   "X→G|binary to Gray: X XOR (X>>1)",
   "G→X|Gray back to binary",
   "α→X|ALPHA text (8 characters) to a number, 8 bits each",
@@ -1351,6 +1756,24 @@ BEGIN
   "~ALPHA H I α→X  →  4849 (Hex)",
   "~(Hex) 414243 X→α  →  'ABC'",
   "α→X with an empty input line turns X shown as text back into a number."}},
+ {"Cache and VM", {
+  "Addr▶ splits an address into named fields. They replace it on the stack, highest field first, so X holds the offset.",
+  "Cache|Z address, Y s set bits, X b block bits  →  CT tag, CI set index, CO block offset",
+  "TLB|Z VA, Y TLB index bits, X p  →  TLBT, TLBI, VPO",
+  "VPN|Y VA, X p page offset bits  →  VPN, VPO",
+  "PgTbl|multi-level page table. T VA, Z levels (1-8), Y bits per level, X p  →  VPN1 ... VPNk, VPO",
+  "TLB is the Translation Lookaside Buffer: a cache of page table entries, indexed like a cache.",
+  "The tag gets the rest of the word, so first set the word size to the address width m (tap Size, Other...).",
+  "*Example: cache, m 13, s 2, b 2 (Hex)",
+  "~Size: Other... 13  →  13 bits",
+  "~E34 Enter 2 Enter 2 Cache  →  CT: E3  CI: 1  CO: 0",
+  "*Example: VM, 14-bit VA, 64-byte pages, 4 TLB sets",
+  "~Size: Other... 14  →  14 bits",
+  "~3D4 Enter 6 VPN  →  VPN: F  VPO: 14",
+  "~3D4 Enter 2 Enter 6 TLB  →  TLBT: 3  TLBI: 3  VPO: 14",
+  "~D Enter 14 Enter 6 Join  →  354 (PPN, PPO to PA)",
+  "*Core i7: 48 bits, 4 levels of 9, p 12",
+  "~Size: Other... 48, then (Hex) VA Enter 4 Enter 9 Enter C PgTbl"}},
  {"Settings (Conf.)", {
   "Tag|prefix 0x / 0o / 0b",
   "Zero-Pad|leading zeros to the word size",
@@ -1362,8 +1785,8 @@ BEGIN
   "|Base 10 only: minus in DEC only (default)",
   "|All bases: minus in every base",
   "|Bit pattern: never a minus",
-  "*UNDO",
-  "Shift Del, or UNDO on top-level page 2, undoes the last change: stack, C, G, word size, mode and base. One level; press again to redo.",
+  "*Undo",
+  "Shift Del, or Undo on top-level page 2 (F5), undoes the last change: stack, C, G, word size, mode, base and the custom float format (Format). One level; press again to redo.",
   "Paging menus, typing digits and failed operations do not count. The input line is not affected."}},
  {"Key summary", {
   "0-9 A-F|digits",
@@ -1377,18 +1800,24 @@ BEGIN
   "+/-|negate / minus sign",
   "Shift B O D H|Bin / Oct / Dec / Hex",
   "Shift 0 1 2|Unsigned / 1's / 2's compl",
-  "Shift _|W.SZE (key left of +)",
-  "Shift Del|UNDO / redo",
+  "Shift _|W.SZE: word size from X (key left of +)",
+  "Tap Size:|word size dialog",
+  "Tap mode|UNS → 1's → 2's",
+  "Tap T Z Grp|Tag, Zero-Pad, Grouping",
+  "Shift Del|Undo / redo (also F5, menu page 2)",
   "Shift Esc|clear stack",
   "Esc|clear input / top menu",
   "Menu|top menu",
   "Left / Right|menu page",
   "Up / Down|menu group",
-  "Shift Left / Right|SL / SR",
+  "Plot / View|SL / SR (also Shift Left / Right)",
+  "Shift Plot / View|SLn / SRn",
+  "Shift C / Shift G|clear C / clear G",
   "Tap panel row|switch base",
   "Help|this manual",
-  "Quit (menu page 2)|leave; the state is kept",
-  "|Home, Apps, View, CAS do nothing"}},
+  "Quit (F6, menu page 2)|leave; the state is kept",
+  "|Home, Apps, CAS do nothing",
+  "On|system break key: leaves the app at once. The stack and settings are kept; only the number being typed is lost. Apps, Base16C to come back."}},
  {"Messages", {
   "Too few arguments|not enough values on the stack",
   "Divide by 0|stack unchanged",
@@ -1398,11 +1827,18 @@ BEGIN
   "n in X must be 0-size|MASKL / MASKR count too big",
   "Bit number must be 0-...|B? SB CB: 0 to word size - 1",
   "Word size in X must be 1-64|W.SZE",
+  "Word size must be 1-64|Other... in the Size dialog",
   "Real: press f→32 or f→64|a real can only be encoded",
   "Text: press α→X|text can only become a number",
   "Type text with ALPHA first|α→X with no text",
   "8 characters at most|text too long",
   "Nothing to undo|no step yet",
+  "n in X must be 1-size|S.Ext Z.Ext",
+  "Fields exceed the word size|Field Cache TLB VPN PgTbl: fields wider than the word",
+  "Levels in Z must be 1-8|PgTbl",
+  "Word size must be a multiple of 8|BSWAP",
+  "k 2-11, n 1-52, 1+k+n ≤ 64|Format",
+  "Error in Fields|internal error while showing Fields",
   "Error on key N|internal error; the app keeps running"}}
   };
 END;
@@ -1587,6 +2023,61 @@ BEGIN
   END;
 END;
 
+// A one-topic viewer (Fields): the lines are laid out as in the help, 12 rows a
+// page. Up / Down (or a tap on the upper / lower half) page; Esc, Enter,
+// Del, Menu, Help or Done close it.
+zSHOW(ti, ls)
+BEGIN
+  LOCAL rows, np, pg, i, k, m, y, r;
+  LOCAL w, s, d, tx, ty;
+  rows := zHLY(ls);
+  np := MAX(1, CEILING(SIZE(rows)/12));
+  pg := 1; d := 1;
+  WHILE 1 DO
+    IF d THEN
+      RECT_P(G0, 0, 20, 319, 219, #FFFFFFh, #FFFFFFh);
+      RECT_P(G0, 0, 20, 319, 37, #4F4F4Fh, #4F4F4Fh);
+      TEXTOUT_P(ti, G0, 4, 23, 2, #FFFFFFh);
+      s := STRING(pg, 1) + "/" + STRING(np, 1);
+      TEXTOUT_P(s, G0, 315 - zTW(s, 2), 23, 2, #FFD040h);
+      FOR i FROM 1 TO 12 DO
+        k := 12*(pg - 1) + i;
+        IF k <= SIZE(rows) THEN
+          r := rows(k);
+          y := 40 + 15*(i - 1);
+          FOR m FROM 1 TO SIZE(r) DO
+            IF DIM(r(m, 1)) > 0 THEN TEXTOUT_P(r(m, 1), G0, r(m, 2), y, 2, r(m, 3)); END;
+          END;
+        END;
+      END;
+      DRAWMENU({"", "", "", "PgUp", "PgDn", "Done"});
+    END;
+    d := 0; k := 0;
+    w := WAIT(-1);
+    // k: 1 page up, 2 page down, 3 close.
+    IF TYPE(w) == 6 THEN
+      IF SIZE(w) >= 3 THEN
+        IF B→R(w(1)) == 3 THEN
+          tx := B→R(w(2)); ty := B→R(w(3));
+          IF ty >= 220 THEN
+            m := MIN(6, FLOOR(tx*6/320) + 1);
+            IF m >= 4 THEN k := m - 3; END;
+          ELSE
+            k := IFTE(ty >= 130, 2, 1);
+          END;
+        END;
+      END;
+    ELSE
+      IF w == 2 OR w == 7 THEN k := 1; END;
+      IF w == 12 OR w == 8 THEN k := 2; END;
+      IF w == 4 OR w == 30 OR w == 19 OR w == 13 OR w == 3 THEN k := 3; END;
+    END;
+    IF k == 3 THEN RETURN; END;
+    IF k == 1 AND pg > 1 THEN pg := pg - 1; d := 1; END;
+    IF k == 2 AND pg < np THEN pg := pg + 1; d := 1; END;
+  END;
+END;
+
 zKEY(k)
 BEGIN
   LOCAL sh, i, np, rl, c;
@@ -1606,6 +2097,12 @@ BEGIN
     i := POS({47, 42, 43}, k);
     IF i > 0 THEN zDO(89 + i); RETURN; END;
     IF k == 49 THEN zDO(4); RETURN; END;
+    // Shift C (Units, 16) / Shift G (SIN, 21): clear the C / G flag.
+    IF k == 16 THEN BNc := 0; RETURN; END;
+    // Shift Plot / Shift View: SLn / SRn (value in Y, count in X).
+    IF k == 6 THEN zDO(31); RETURN; END;
+    IF k == 9 THEN zDO(32); RETURN; END;
+    IF k == 21 THEN BNo := 0; RETURN; END;
     // Shift Left / Shift Right (round pad, 7 / 8): SL / SR, as the Shift menu keys.
     IF k == 7 THEN zDO(21); RETURN; END;
     IF k == 8 THEN zDO(22); RETURN; END;
@@ -1648,7 +2145,7 @@ BEGIN
         zCmd := zCmd + zEE();
       END;
     END;
-    // Del: backspace / drop. Shift Del: UNDO / redo.
+    // Del: backspace / drop. Shift Del: Undo / redo.
     IF k == 19 THEN
       IF sh THEN
         zUN();
@@ -1700,7 +2197,10 @@ BEGIN
     // from any folder or page. The entry line is left as it is.
     IF k == 13 THEN zPI := 1; zPP := 1; END;
     IF k == 3  THEN zHELP(); END;
-    // Home (5), Apps (0), View (9), CAS (10) do nothing: only Quit leaves.
+    // Plot (6) / View (9), either side of the round pad: SL / SR in one key.
+    IF k == 6 THEN zDO(21); END;
+    IF k == 9 THEN zDO(22); END;
+    // Home (5), Apps (0), CAS (10) do nothing: only Quit leaves.
   END;
 END;
 
@@ -1708,6 +2208,16 @@ zTAP(mx, my)
 BEGIN
   LOCAL it, c;
   LOCAL m := 0;
+  // Status bar: tap Size for the word size dialog, the mode to step it.
+  IF my >= 20 AND my <= 37 THEN
+    IF SIZE(zTZ) == 4 THEN
+      zSh := 0;
+      IF mx >= zTZ(1) AND mx < zTZ(2) THEN zDO(98); END;
+      IF mx >= zTZ(2) AND mx < zTZ(3) THEN zDO(99); END;
+      IF mx >= zTZ(3) AND mx <= zTZ(4) THEN zDO(88); END;
+    END;
+    RETURN;
+  END;
   // Panel: a tap on a HEX/DEC/OCT/BIN row switches the working base.
   IF my < 220 THEN
     FOR m FROM 1 TO SIZE(zRY) DO
@@ -1765,6 +2275,16 @@ BEGIN
       END;
     END;
     IF DIM(zCmd) == 0 THEN zTX := 0; END;
+    // An operation that turned C / G on: notice in the status bar (no dialog).
+    IF NOT zNQ AND DIM(zMsg) == 0 THEN
+      zNC := (BNc == 1 AND u(2) <> 1);
+      zNG := (BNo == 1 AND u(3) <> 1);
+    END;
+    zNQ := 0;
+    IF SIZE(zSV) == 2 THEN
+      IFERR zSHOW(zSV(1), zSV(2)); THEN zMsg := "Error in Fields"; END;
+      zSV := {}; d := 1;
+    END;
     // Any event that changed the stack or the word state sets the undo
     // point.
     IF NOT zSQ(u) THEN zU := u; END;
