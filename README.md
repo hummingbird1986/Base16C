@@ -423,7 +423,7 @@ The base never changes in Conv. The encoders show their result on the stack as h
 
 | Conv | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
-| Page 1 | f→32 | f→64 | 32→f | 64→f | f→16 | 16→f |
+| Page 1 | f→64 | f→32 | f→16 | 16→f | 32→f | 64→f |
 | Page 2 | Format | f→fmt | fmt→f | Fields | | |
 
 ### Page 1: IEEE-754
