@@ -1477,7 +1477,7 @@ BEGIN
         IF i > 1 AND bl(i) == BNb THEN
           TEXTOUT_P(lb(i) + " •", G0, 4, y+4, 1, #1050D0h);
         ELSE
-          TEXTOUT_P(lb(i), G0, 4, y+4, 1, #808080h);
+          TEXTOUT_P(lb(i), G0, 4, y+4, 1, #000000h);
         END;
       END;
       w := zTW(ch(k), 2);
